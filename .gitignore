@@ -1,0 +1,8 @@
+node_modules/
+.gradle-user/
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+FREDTUBERVIP-Panel-v*.apk
+!FREDTUBERVIP-Panel-v5.apk

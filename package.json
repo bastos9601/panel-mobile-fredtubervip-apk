@@ -1,0 +1,18 @@
+{
+  "name": "fredtubervip-panel-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicación Android del panel FREDTUBERVIP",
+  "scripts": {
+    "android:sync": "node --require=./node-userinfo-fallback.cjs ./node_modules/@capacitor/cli/bin/capacitor sync android",
+    "android:debug": "npm run android:sync && cd android && gradlew.bat assembleDebug",
+    "android:release": "npm run android:sync && cd android && gradlew.bat assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.4"
+  }
+}

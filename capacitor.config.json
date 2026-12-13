@@ -1,0 +1,9 @@
+{
+  "appId": "com.fredapps.panel",
+  "appName": "FREDTUBERVIP Panel",
+  "webDir": "www",
+  "backgroundColor": "#0b121c",
+  "android": {
+    "allowMixedContent": false
+  }
+}

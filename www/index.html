@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - FREDTUBERVIP</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="vendor/supabase.min.js"></script>
+</head>
+<body>
+    <!-- Pantalla de Login -->
+    <div id="loginScreen" class="screen">
+        <div class="login-container">
+            <div class="logo-section">
+                <div class="login-brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 64 64"><rect x="7" y="14" width="50" height="36" rx="11" style="fill:none;stroke:#fff;stroke-width:4"/><path d="M27 23v18l16-9z"/></svg>
+                </div>
+                <h1>FREDTUBERVIP</h1>
+                <p>Panel de administración y códigos</p>
+            </div>
+            
+            <!-- Selector de Tipo de Usuario -->
+            <div class="user-type-selector">
+                <button type="button" class="user-type-btn active" onclick="switchLoginType('admin')">
+                    👑 Administrador
+                </button>
+                <button type="button" class="user-type-btn" onclick="switchLoginType('reseller')">
+                    👤 Revendedor
+                </button>
+            </div>
+            
+            <!-- Formulario Admin -->
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="adminEmail">Email</label>
+                    <input type="email" id="adminEmail" required placeholder="admin@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="adminPassword">Contraseña</label>
+                    <input type="password" id="adminPassword" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary">Iniciar Sesión como Admin</button>
+                <div id="loginError" class="error-message"></div>
+            </form>
+            
+            <!-- Formulario Revendedor -->
+            <form id="resellerLoginForm" class="login-form hidden">
+                <div class="form-group">
+                    <label for="resellerLoginUsername">Usuario</label>
+                    <input type="text" id="resellerLoginUsername" required placeholder="mi_usuario">
+                </div>
+                <div class="form-group">
+                    <label for="resellerLoginPassword">Contraseña</label>
+                    <input type="password" id="resellerLoginPassword" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary">Iniciar Sesión como Revendedor</button>
+                <div id="resellerLoginError" class="error-message"></div>
+            </form>
+            
+            <div class="config-section">
+                <button onclick="showConfig()" class="btn-link">⚙️ Configurar Supabase</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel de Administración Principal -->
+    <div id="adminPanel" class="screen hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <svg width="80" height="80" viewBox="0 0 80 80">
+                        <rect class="logo-rect" x="10" y="20" width="60" height="40" rx="8" fill="#16A34A"/>
+                        <polygon points="40,35 50,40 40,45" fill="white"/>
+                        <text class="logo-text" x="40" y="70" font-family="Arial" font-size="12" font-weight="bold" fill="#16A34A" text-anchor="middle">TUBE</text>
+                    </svg>
+                </div>
+                <h2 class="sidebar-title">FREDTUBERVIP</h2>
+            </div>
+
+            <!-- Créditos (Solo Revendedores) -->
+            <div id="sidebarCredits" class="sidebar-credits" style="display:none;">
+                <div class="credits-label">MIS CRÉDITOS</div>
+                <div class="credits-value">
+                    <span class="credits-icon">💳</span>
+                    <span id="sidebarCreditsAmount">0</span>
+                </div>
+            </div>
+
+            <!-- Navegación -->
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" onclick="switchTab('codes'); return false;">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-text">Panel</span>
+                </a>
+                <a href="#" id="sidebarResellerNav" class="nav-item nav-reseller" onclick="switchTab('resellers'); return false;">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-text">Usuarios</span>
+                </a>
+                <a href="#" id="sidebarNotifNav" class="nav-item" onclick="switchTab('notifs'); return false;">
+                    <span class="nav-icon">🔔</span>
+                    <span class="nav-text">Notificaciones</span>
+                </a>
+                <a href="#" id="sidebarApkCatalogNav" class="nav-item" onclick="switchTab('apkCatalog'); return false;">
+                    <span class="nav-icon">📦</span>
+                    <span class="nav-text">Administrar aplicaciones</span>
+                </a>
+                <a href="#" class="nav-item" onclick="refreshCodes(); return false;">
+                    <span class="nav-icon">🔄</span>
+                    <span class="nav-text">Actualizar Credenciales</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                    <div class="topbar-title">
+                        <h1 id="pageTitle">FREDTUBERVIP PANEL</h1>
+                        <p class="topbar-subtitle">Usuario: <span id="userDisplayName"></span> | Rol: <span id="userRoleDisplay"></span></p>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <div id="topbarCredits" class="topbar-credits" style="display:none;">
+                        Créditos: <strong id="topbarCreditsAmount">0</strong>
+                    </div>
+                    <button onclick="logout()" class="btn-logout">🔓 Cerrar Sesión</button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+            <!-- TAB: CÓDIGOS -->
+            <div id="codesTab" class="tab-content active">
+                <!-- Información de Créditos (Solo para Revendedores) -->
+                <div id="resellerCreditsBanner" class="reseller-credits-banner-new" style="display:none;">
+                    <div class="credits-info-new">
+                        <div class="credits-icon-large">💳</div>
+                        <div class="credits-content-new">
+                            <h3>Créditos Disponibles</h3>
+                            <p class="credits-amount-large" id="userCreditsDisplay">0</p>
+                            <small>Cada crédito te permite crear 1 código de acceso</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Estadísticas -->
+                <div class="stats-grid-new">
+                    <div class="stat-card-new">
+                        <div class="stat-icon-new">✅</div>
+                        <div class="stat-content-new">
+                            <p class="stat-label">CÓDIGOS ACTIVOS</p>
+                            <h2 id="totalActive" class="stat-number">0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card-new">
+                        <div class="stat-icon-new">⏰</div>
+                        <div class="stat-content-new">
+                            <p class="stat-label">POR EXPIRAR</p>
+                            <h2 id="expiringSoon" class="stat-number">0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card-new">
+                        <div class="stat-icon-new">❌</div>
+                        <div class="stat-content-new">
+                            <p class="stat-label">EXPIRADOS</p>
+                            <h2 id="totalExpired" class="stat-number">0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card-new">
+                        <div class="stat-icon-new">📋</div>
+                        <div class="stat-content-new">
+                            <p class="stat-label">TOTAL DE CÓDIGOS</p>
+                            <h2 id="totalCodes" class="stat-number">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="actions-bar">
+                    <button onclick="showAddCodeModal()" class="btn btn-success">
+                        ➕ Nuevo Código
+                    </button>
+                    <button onclick="refreshCodes()" class="btn btn-secondary">
+                        🔄 Actualizar
+                    </button>
+                    <button onclick="testConnection()" class="btn btn-info">
+                        🔌 Probar Conexión
+                    </button>
+                </div>
+
+                <!-- Filtros -->
+                <div class="filters">
+                    <input type="search" id="searchCode" placeholder="Buscar por código, cliente o APK" oninput="filterCodes()" aria-label="Buscar códigos">
+                    <select id="filterApk" onchange="filterCodes()" aria-label="Filtrar por aplicación">
+                        <option value="all">Todas las aplicaciones</option>
+                    </select>
+                    <select id="filterStatus" onchange="filterCodes()">
+                        <option value="all">Todos los estados</option>
+                        <option value="active">Solo Activos</option>
+                        <option value="expiring">Por Expirar</option>
+                        <option value="expired">Expirados</option>
+                        <option value="inactive">Inactivos</option>
+                    </select>
+                    <select id="filterReseller" onchange="filterCodes()" style="display:none;">
+                        <option value="all">Todos los revendedores</option>
+                    </select>
+                    <button type="button" class="btn btn-filter-reset" onclick="resetCodeFilters()">Limpiar filtros</button>
+                </div>
+                <p id="codeResultCount" class="result-count" aria-live="polite">Cargando códigos…</p>
+
+                <!-- Tabla de Códigos (Desktop) -->
+                <div class="table-container">
+                    <table id="codesTable">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Descripción</th>
+                                <th>APK</th>
+                                <th>Estado</th>
+                                <th>Expira</th>
+                                <th>Días Restantes</th>
+                                <th>Dispositivos</th>
+                                <th id="createdByHeader" style="display:none;">Creado Por</th>
+                                <th>WhatsApp</th>
+                                <th>Activo</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="codesTableBody">
+                            <tr>
+                                <td colspan="11" class="loading">Cargando códigos...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Vista de Tarjetas (Móvil) -->
+                <div id="cardsContainer" class="cards-container">
+                    <!-- Las tarjetas se generan dinámicamente con JavaScript -->
+                </div>
+            </div>
+
+            <!-- TAB: REVENDEDORES (Solo para Admin) -->
+            <div id="resellersTab" class="tab-content" style="display:none;">
+                <!-- Estadísticas de Revendedores -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-content">
+                            <h3 id="totalResellers">0</h3>
+                            <p>Total Revendedores</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-content">
+                            <h3 id="activeResellers">0</h3>
+                            <p>Activos</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">💳</div>
+                        <div class="stat-content">
+                            <h3 id="totalCreditsDistributed">0</h3>
+                            <p>Créditos Distribuidos</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-content">
+                            <h3 id="totalCreditsUsed">0</h3>
+                            <p>Créditos Usados</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="actions-bar">
+                    <button onclick="showAddResellerModal()" class="btn btn-success">
+                        ➕ Nuevo Revendedor
+                    </button>
+                    <button onclick="refreshResellers()" class="btn btn-secondary">
+                        🔄 Actualizar
+                    </button>
+                </div>
+
+                <!-- Tabla de Revendedores -->
+                <div class="table-container">
+                    <table id="resellersTable">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Usuario</th>
+                                <th>Créditos</th>
+                                <th>Códigos Creados</th>
+                                <th>Códigos Activos</th>
+                                <th>Total Usos</th>
+                                <th>Activo</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resellersTableBody">
+                            <tr>
+                                <td colspan="8" class="loading">Cargando revendedores...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Vista de Tarjetas (Móvil) -->
+                <div id="resellersCardsContainer" class="cards-container">
+                    <!-- Las tarjetas se generan dinámicamente con JavaScript -->
+                </div>
+            </div>
+
+            <!-- TAB: CATÁLOGO DE APLICACIONES -->
+            <div id="apkCatalogTab" class="tab-content" style="display:none;">
+                <div class="apk-catalog-intro">
+                    <div><span class="apk-catalog-kicker">CATÁLOGO CENTRAL</span><h2>Administrar aplicaciones</h2><p>Los cambios se reflejan en los códigos existentes y en los próximos mensajes de WhatsApp.</p><small>Para activar el catálogo en Supabase, ejecuta una vez el archivo <strong>supabase-apk-catalog.sql</strong> en SQL Editor.</small></div>
+                    <button onclick="loadApkCatalog()" class="btn btn-secondary">🔄 Actualizar catálogo</button>
+                </div>
+                <div class="apk-catalog-layout">
+                    <section class="apk-catalog-card">
+                        <h3 id="apkProductFormTitle">Agregar aplicación</h3>
+                        <form id="apkProductForm">
+                            <input type="hidden" id="apkProductIdInput">
+                            <div class="form-group"><label for="apkProductNameInput">Nombre visible *</label><input id="apkProductNameInput" required maxlength="80" placeholder="Ejemplo: Fred+ Mobile"></div>
+                            <div class="form-group"><label for="apkProductUrlInput">Enlace de descarga *</label><input type="url" id="apkProductUrlInput" required placeholder="https://..." inputmode="url"><small>Debe comenzar con https://. El enlace actualizado se utilizará también al reenviar códigos existentes.</small></div>
+                            <div class="apk-catalog-form-actions"><button type="button" id="apkProductCancelButton" class="btn btn-secondary hidden" onclick="cancelApkProductEdit()">Cancelar edición</button><button type="submit" class="btn btn-primary">Guardar aplicación</button></div>
+                        </form>
+                    </section>
+                    <section class="apk-catalog-card apk-catalog-list-card">
+                        <div class="apk-catalog-list-heading"><div><h3>Aplicaciones disponibles</h3><p>Edita cualquier elemento para actualizar su nombre o enlace.</p></div><span id="apkCatalogCount" class="apk-catalog-count">0</span></div>
+                        <div class="table-container"><table><thead><tr><th>Aplicación</th><th>Enlace</th><th>Acción</th></tr></thead><tbody id="apkCatalogTableBody"><tr><td colspan="3" class="loading">Cargando catálogo...</td></tr></tbody></table></div>
+                        <div id="apkCatalogCards" class="cards-container apk-catalog-cards"></div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- TAB: NOTIFICACIONES -->
+            <div id="notifsTab" class="tab-content" style="display:none;">
+                <div class="stats-grid-new" style="margin-bottom:20px;">
+                    <div class="stat-card-new">
+                        <div class="stat-icon-new">🔔</div>
+                        <div class="stat-content-new">
+                            <p class="stat-label">ENVIAR NOTIFICACIÓN A LA APP</p>
+                            <h2 class="stat-number" style="font-size:18px;">Push a usuarios</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container" style="padding:20px;">
+                    <form id="notifForm">
+                        <div class="form-group">
+                            <label for="notifTitle">Título *</label>
+                            <input type="text" id="notifTitle" required placeholder="Ej: Nueva actualización" maxlength="80">
+                        </div>
+                        <div class="form-group">
+                            <label for="notifMessage">Mensaje *</label>
+                            <textarea id="notifMessage" rows="3" required placeholder="Escribe el mensaje que verán los usuarios" maxlength="300"></textarea>
+                        </div>
+                        <div class="modal-actions">
+                            <button type="submit" class="btn btn-success">📨 Enviar Notificación</button>
+                        </div>
+                        <small style="color: var(--text-light);">La notificación aparecerá en el dispositivo del usuario la próxima vez que abra la app. Solo se muestra la más reciente.</small>
+                    </form>
+                </div>
+
+                <div class="actions-bar" style="margin-top:20px;">
+                    <button onclick="refreshNotifs()" class="btn btn-secondary">🔄 Actualizar Lista</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Título</th>
+                                <th>Mensaje</th>
+                                <th>Estado</th>
+                                <th>Fecha</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="notifsTableBody">
+                            <tr><td colspan="5" class="loading">Cargando notificaciones...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        </main>
+    </div>
+
+    <!-- Modal: Agregar/Editar Código -->
+    <div id="codeModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Nuevo Código</h2>
+            <p class="modal-intro">Completa los datos del acceso y revisa el mensaje que recibirá tu cliente.</p>
+            <form id="codeForm">
+                <input type="hidden" id="codeId">
+                <section class="form-section" aria-labelledby="accessSectionTitle">
+                    <h3 id="accessSectionTitle" class="form-section-title">Datos del acceso</h3>
+                    <div class="form-group">
+                        <label for="codeInput">Código PIN <span class="required-mark">Obligatorio</span></label>
+                        <input type="text" id="codeInput" required placeholder="Ejemplo: 123456" maxlength="50" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="descriptionInput">Nombre del cliente <span class="optional-mark">Opcional</span></label>
+                        <input type="text" id="descriptionInput" placeholder="Ejemplo: Cliente VIP">
+                    </div>
+                    <div class="form-group apk-product-group">
+                        <label>Aplicaciones <span class="required-mark">Obligatorias al crear</span></label>
+                        <div id="apkProductOptions" class="apk-options" role="group" aria-label="Aplicaciones para el código"></div>
+                        <small id="apkSelectionCount" class="apk-selection-count">0 aplicaciones seleccionadas</small>
+                        <small id="apkProductHelp">Selecciona una o varias. El mismo código servirá para todas y WhatsApp incluirá cada enlace.</small>
+                    </div>
+                </section>
+
+                <section class="form-section" aria-labelledby="deliverySectionTitle">
+                    <h3 id="deliverySectionTitle" class="form-section-title">Entrega al cliente</h3>
+                    <div class="form-group">
+                        <label for="phoneInput">WhatsApp <span class="optional-mark">Opcional</span></label>
+                        <input type="tel" id="phoneInput" placeholder="+51 999 999 999" pattern="[+]?[0-9\s]+" maxlength="20" autocomplete="tel">
+                        <small>Al guardar, se abrirá WhatsApp con el código, vencimiento y enlace listos para enviar.</small>
+                    </div>
+                    <div id="codePreview" class="code-preview" aria-live="polite">
+                        <div class="preview-heading"><span class="preview-icon">✉</span><span>Vista previa del mensaje</span></div>
+                        <p id="previewAppName" class="preview-app-name">Selecciona una o varias aplicaciones</p>
+                        <div class="preview-code-row"><span>Código</span><strong id="previewCode">Aún no ingresado</strong></div>
+                        <div class="preview-code-row"><span>Vencimiento</span><strong id="previewExpiry">Completa la fecha</strong></div>
+                        <div id="previewApkLinks" class="preview-links"></div>
+                    </div>
+                </section>
+
+                <section class="form-section" aria-labelledby="validitySectionTitle">
+                    <h3 id="validitySectionTitle" class="form-section-title">Vigencia y dispositivos</h3>
+                    <div class="form-group">
+                        <label for="maxUsesInput">Límite de dispositivos <span class="optional-mark">Opcional</span></label>
+                        <input type="number" id="maxUsesInput" placeholder="Sin límite" min="1">
+                        <small>Define cuántos dispositivos podrán usar este código.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="expiresInput">Fecha y hora de expiración <span class="required-mark">Obligatorio</span></label>
+                        <input type="datetime-local" id="expiresInput" required>
+                        <small>La fecha se mostrará en la zona horaria de Perú.</small>
+                    </div>
+                    <div class="form-group form-row days-validity-group">
+                        <div>
+                            <label for="daysInput">O define días de validez <span class="optional-mark">Opcional</span></label>
+                            <input type="number" id="daysInput" placeholder="Ejemplo: 180" min="1" onchange="updateExpiryFromDays()">
+                        </div>
+                    </div>
+                    <div class="demo-panel">
+                        <div class="demo-panel-copy">
+                            <strong>Acceso de prueba</strong>
+                            <small>5 horas, sin consumir créditos del revendedor.</small>
+                        </div>
+                        <button type="button" onclick="createDemo5Hours()" class="btn btn-warning">Configurar demo</button>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label>
+                            <input type="checkbox" id="activeInput" checked>
+                            Código activo
+                        </label>
+                    </div>
+                </section>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Configuración -->
+    <div id="configModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeConfigModal()">&times;</span>
+            <h2>⚙️ Configuración de Supabase</h2>
+            <form id="configForm">
+                <div class="form-group">
+                    <label for="supabaseUrl">Supabase URL *</label>
+                    <input type="url" id="supabaseUrl" required placeholder="https://xxxxx.supabase.co">
+                    <small>URL de tu proyecto Supabase</small>
+                </div>
+                <div class="form-group">
+                    <label for="supabaseKey">Supabase Anon Key *</label>
+                    <input type="password" id="supabaseKey" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+                    <small>La clave pública (anon key) de tu proyecto</small>
+                </div>
+                <div class="alert alert-info">
+                    <strong>📍 Dónde encontrar estas credenciales:</strong><br>
+                    1. Ve a tu proyecto en Supabase<br>
+                    2. Settings → API<br>
+                    3. Copia la URL y la anon/public key
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeConfigModal()" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Configuración</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Modal: Agregar/Editar Revendedor -->
+    <div id="resellerModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeResellerModal()">&times;</span>
+            <h2 id="resellerModalTitle">Nuevo Revendedor</h2>
+            <form id="resellerForm">
+                <input type="hidden" id="resellerId">
+                <div class="form-group">
+                    <label for="resellerUsername">Nombre de Usuario *</label>
+                    <input type="text" id="resellerUsername" required placeholder="vendedor1" maxlength="50">
+                    <small>Sin espacios, solo letras, números y guión bajo</small>
+                </div>
+                <div class="form-group">
+                    <label for="resellerName">Nombre Completo *</label>
+                    <input type="text" id="resellerName" required placeholder="Juan Pérez">
+                </div>
+                <div class="form-group">
+                    <label for="resellerPlatform">Plataforma *</label>
+                    <select id="resellerPlatform" required>
+                        <option value="fredtube">FredTube</option>
+                        <option value="fredcine">FredCine</option>
+                    </select>
+                    <small>Elige la plataforma que verá el revendedor en su panel</small>
+                </div>
+                <div class="form-group">
+                    <label for="resellerPhone">📱 WhatsApp (Opcional)</label>
+                    <input type="tel" id="resellerPhone" placeholder="+51 999 999 999" pattern="[+]?[0-9\s]+" maxlength="20">
+                    <small>Se enviará usuario y contraseña por WhatsApp al crear el revendedor</small>
+                </div>
+                <div class="form-group" id="passwordGroup">
+                    <label for="resellerPasswordNew">Contraseña *</label>
+                    <input type="password" id="resellerPasswordNew" placeholder="••••••••" minlength="6">
+                    <small id="passwordHint">Mínimo 6 caracteres. Deja vacío para mantener la contraseña actual.</small>
+                </div>
+                <div class="form-group">
+                    <label for="resellerCreditsInput">Créditos Iniciales *</label>
+                    <input type="number" id="resellerCreditsInput" required min="0" value="0" placeholder="100">
+                    <small>1 crédito = 1 código de acceso</small>
+                </div>
+                <div class="form-group">
+                    <label for="resellerNotes">Notas</label>
+                    <textarea id="resellerNotes" rows="3" placeholder="Información adicional del revendedor"></textarea>
+                </div>
+                <div class="form-group checkbox-group">
+                    <label>
+                        <input type="checkbox" id="resellerActive" checked>
+                        Revendedor Activo
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeResellerModal()" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Gestionar Créditos -->
+    <div id="creditsModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeCreditsModal()">&times;</span>
+            <h2>💳 Gestionar Créditos</h2>
+            <div class="reseller-info-box">
+                <h3 id="creditsResellerName"></h3>
+                <p><strong>Email:</strong> <span id="creditsResellerEmail"></span></p>
+                <p><strong>Créditos Actuales:</strong> <span id="creditsResellerCurrent" class="badge badge-info">0</span></p>
+            </div>
+            <form id="creditsForm">
+                <input type="hidden" id="creditsResellerId">
+                <div class="form-group">
+                    <label for="creditsAmount">Cantidad de Créditos *</label>
+                    <input type="number" id="creditsAmount" required placeholder="50">
+                    <small>Usa números positivos para agregar, negativos para quitar</small>
+                </div>
+                <div class="form-group">
+                    <label for="creditsReason">Motivo *</label>
+                    <textarea id="creditsReason" rows="3" required placeholder="Ej: Pago recibido $500 USD, Bonificación, Ajuste, etc."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeCreditsModal()" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Aplicar Cambio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Ver Historial de Créditos -->
+    <div id="historyModal" class="modal hidden">
+        <div class="modal-content modal-large">
+            <span class="modal-close" onclick="closeHistoryModal()">&times;</span>
+            <h2>📊 Historial de Créditos</h2>
+            <div class="reseller-info-box">
+                <h3 id="historyResellerName"></h3>
+                <p><strong>Usuario:</strong> <span id="historyResellerEmail"></span></p>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Cantidad</th>
+                            <th>Saldo Después</th>
+                            <th>Motivo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr>
+                            <td colspan="5" class="loading">Cargando historial...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-actions">
+                <button type="button" onclick="closeHistoryModal()" class="btn btn-secondary">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
