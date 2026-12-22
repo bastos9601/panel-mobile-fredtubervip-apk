@@ -22,3 +22,9 @@ La APK de depuración se genera en `android/app/build/outputs/apk/debug/app-debu
 La app usa `www/app.js` como catálogo de respaldo. Para administrar nombres y enlaces desde el panel sin recompilar la APK, ejecuta una vez `supabase-apk-catalog.sql` en **Supabase → SQL Editor**. El script crea la tabla `apk_catalog`, activa RLS, permite lectura pública del catálogo y edición a usuarios autenticados (el inicio de sesión administrativo del panel usa Supabase Auth), e inserta las 17 aplicaciones iniciales.
 
 Después, inicia sesión como administrador y abre **Administrar aplicaciones**. Los nombres y enlaces modificados allí se usan en los códigos existentes y en los nuevos mensajes de WhatsApp. Los revendedores solo leen el catálogo y no ven la pantalla de administración.
+
+## Catálogo público
+
+La carpeta `docs/` contiene una página para clientes que consulta `apk_catalog` en Supabase. Los cambios del catálogo aparecen al recargar la página. La tabla debe existir para que la página muestre las aplicaciones.
+
+Para publicarla en GitHub Pages, abre **Settings → Pages**, elige **Deploy from a branch**, selecciona `main` y `/docs`, y guarda. GitHub mostrará la dirección pública cuando termine la publicación.

@@ -1,0 +1,1 @@
+const catalogConfig = {"url":"https://sxhupinyysffokplogvj.supabase.co","key":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4aHVwaW55eXNmZm9rcGxvZ3ZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzMDkzMzQsImV4cCI6MjA5Njg4NTMzNH0.6edPJtwQ_9x0fDzjQBT6DxwHS0h-HhJxoNspW_gP73s"};

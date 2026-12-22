@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo de aplicaciones | FREDTUBERVIP</title>
+  <link rel="stylesheet" href="catalogo.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">▶</span> FREDTUBERVIP</div>
+      <h1>Catálogo de aplicaciones</h1>
+      <p>Encuentra tu aplicación y abre su enlace de descarga.</p>
+    </div>
+  </header>
+  <main class="container">
+    <label for="search">Buscar aplicación</label>
+    <input id="search" type="search" placeholder="Escribe el nombre de una aplicación">
+    <p id="count" class="count" aria-live="polite"></p>
+    <div id="catalog" class="grid"></div>
+    <p id="empty" hidden>No encontramos aplicaciones con ese nombre.</p>
+  </main>
+  <script src="catalogo-config.js"></script>
+  <script src="catalogo.js"></script>
+</body>
+</html>
