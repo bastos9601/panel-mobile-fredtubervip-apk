@@ -2,6 +2,8 @@ const catalog = document.getElementById('catalog');
 const search = document.getElementById('search');
 const count = document.getElementById('count');
 const empty = document.getElementById('empty');
+const loadError = document.getElementById('loadError');
+const retry = document.getElementById('retry');
 let applications = [];
 const localLogos = new Set(['auvore', 'dowforge', 'movie-plus', 'fredplay', 'fredtuber-vip', 'vip-latino', 'vip-play', 'vort3s-tv', 'youtube-premium-mobile']);
 
@@ -22,19 +24,31 @@ function createLogo(app) {
 }
 
 function renderCatalog() {
-  const query = search.value.trim().toLocaleLowerCase('es');
-  const matches = applications.filter(app => app.name.toLocaleLowerCase('es').includes(query));
+  const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+  const query = normalize(search.value.trim());
+  const matches = applications.filter(app => normalize(app.name).includes(query));
   catalog.replaceChildren(...matches.map(app => {
     const card = document.createElement('article');
+    card.className = 'app-card';
+    const heading = document.createElement('div');
+    heading.className = 'app-heading';
+    const details = document.createElement('div');
     const title = document.createElement('h2');
+    title.className = 'app-title';
     title.textContent = app.name;
+    const label = document.createElement('p');
+    label.className = 'app-label';
+    label.textContent = 'Aplicación';
+    details.append(title, label);
+    heading.append(createLogo(app), details);
     const link = document.createElement('a');
+    link.className = 'download-link';
     link.href = app.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = 'Abrir descarga ↗';
+    link.innerHTML = 'Ver descarga <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>';
     link.setAttribute('aria-label', `Abrir descarga de ${app.name}`);
-    card.append(createLogo(app), title, link);
+    card.append(heading, link);
     return card;
   }));
   count.textContent = `${matches.length} aplicación${matches.length === 1 ? '' : 'es'} disponible${matches.length === 1 ? '' : 's'}`;
@@ -43,6 +57,8 @@ function renderCatalog() {
 
 async function loadCatalog() {
   count.textContent = 'Cargando aplicaciones…';
+  loadError.hidden = true;
+  empty.hidden = true;
   try {
     const response = await fetch(`${catalogConfig.url}/rest/v1/apk_catalog?select=*&order=name`, {
       headers: { apikey: catalogConfig.key }
@@ -52,10 +68,12 @@ async function loadCatalog() {
     applications = data.filter(app => typeof app.name === 'string' && typeof app.url === 'string' && app.url.startsWith('https://'));
     renderCatalog();
   } catch (error) {
-    count.textContent = 'No se pudo cargar el catálogo. Recarga la página para intentar de nuevo.';
+    count.textContent = '';
+    loadError.hidden = false;
     empty.hidden = true;
   }
 }
 
 search.addEventListener('input', renderCatalog);
+retry.addEventListener('click', loadCatalog);
 loadCatalog();

@@ -3,24 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b2a">
   <title>Catálogo de aplicaciones | FREDTUBERVIP</title>
   <link rel="stylesheet" href="catalogo.css">
 </head>
 <body>
   <header class="hero">
-    <div class="container">
-      <div class="brand"><span class="brand-icon" aria-hidden="true">▶</span> FREDTUBERVIP</div>
-      <h1>Catálogo de aplicaciones</h1>
-      <p>Encuentra tu aplicación y abre su enlace de descarga.</p>
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <div class="brand"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M11 7.5 25 16 11 24.5z" fill="currentColor"/></svg></span> FREDTUBERVIP</div>
+        <p class="eyebrow">CENTRO DE DESCARGAS</p>
+        <h1>Catálogo de aplicaciones</h1>
+        <p class="hero-description">Explora las aplicaciones disponibles y encuentra su enlace de descarga.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-tile tile-back"><span></span></div>
+        <div class="art-tile tile-front"><svg viewBox="0 0 40 40"><path d="M12 7 33 20 12 33z" fill="currentColor"/></svg></div>
+      </div>
     </div>
   </header>
-  <main class="container">
-    <label for="search">Buscar aplicación</label>
-    <input id="search" type="search" placeholder="Escribe el nombre de una aplicación">
+  <main class="container main-content">
+    <section class="catalog-toolbar" aria-label="Buscar en el catálogo">
+      <div><p class="section-kicker">EXPLORAR</p><h2>Aplicaciones disponibles</h2></div>
+      <div class="search-box">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        <label class="sr-only" for="search">Buscar aplicación</label>
+        <input id="search" type="search" placeholder="Buscar aplicación…" autocomplete="off">
+      </div>
+    </section>
     <p id="count" class="count" aria-live="polite"></p>
     <div id="catalog" class="grid"></div>
-    <p id="empty" hidden>No encontramos aplicaciones con ese nombre.</p>
+    <p id="empty" class="empty-state" hidden>No encontramos aplicaciones con ese nombre.</p>
+    <div id="loadError" class="empty-state" hidden><p>No se pudo cargar el catálogo.</p><button id="retry" type="button">Reintentar</button></div>
   </main>
+  <footer class="footer"><div class="container">FREDTUBERVIP <span>·</span> Catálogo de aplicaciones</div></footer>
   <script src="catalogo-config.js"></script>
   <script src="catalogo.js"></script>
 </body>
