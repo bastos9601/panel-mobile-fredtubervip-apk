@@ -62,7 +62,7 @@ function renderCatalog() {
     link.href = app.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.innerHTML = 'Ver descarga <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+    link.innerHTML = 'Ver descarga <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>';
     link.setAttribute('aria-label', `Abrir descarga de ${app.name}`);
     body.append(details, link);
     card.append(visual, body);
