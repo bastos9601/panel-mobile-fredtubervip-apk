@@ -7,6 +7,8 @@ create table if not exists public.apk_catalog (
     updated_at timestamptz not null default now()
 );
 
+alter table public.apk_catalog add column if not exists logo_url text;
+
 alter table public.apk_catalog enable row level security;
 
 drop policy if exists "Anyone can read APK catalog" on public.apk_catalog;

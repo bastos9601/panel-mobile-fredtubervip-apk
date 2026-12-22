@@ -327,6 +327,15 @@
                     <div><span class="apk-catalog-kicker">CATÁLOGO CENTRAL</span><h2>Administrar aplicaciones</h2><p>Los cambios se reflejan en los códigos existentes y en los próximos mensajes de WhatsApp.</p><small>Para activar el catálogo en Supabase, ejecuta una vez el archivo <strong>supabase-apk-catalog.sql</strong> en SQL Editor.</small></div>
                     <button onclick="loadApkCatalog()" class="btn btn-secondary">🔄 Actualizar catálogo</button>
                 </div>
+                <section class="apk-catalog-card public-catalog-share">
+                    <div><h3>Catálogo para clientes</h3><p>Comparte la página con las aplicaciones y sus enlaces de descarga.</p></div>
+                    <input id="publicCatalogUrl" type="url" readonly aria-label="Enlace del catálogo público" value="https://bastos9601.github.io/panel-mobile-fredtubervip-apk/">
+                    <div class="apk-catalog-form-actions">
+                        <a class="btn btn-secondary" href="https://bastos9601.github.io/panel-mobile-fredtubervip-apk/" target="_blank" rel="noopener noreferrer">Abrir catálogo ↗</a>
+                        <button type="button" class="btn btn-primary" onclick="copyPublicCatalogLink()">Copiar enlace</button>
+                    </div>
+                    <small>El enlace funciona cuando GitHub Pages está publicado desde main /docs.</small>
+                </section>
                 <div class="apk-catalog-layout">
                     <section class="apk-catalog-card">
                         <h3 id="apkProductFormTitle">Agregar aplicación</h3>
@@ -334,6 +343,7 @@
                             <input type="hidden" id="apkProductIdInput">
                             <div class="form-group"><label for="apkProductNameInput">Nombre visible *</label><input id="apkProductNameInput" required maxlength="80" placeholder="Ejemplo: Fred+ Mobile"></div>
                             <div class="form-group"><label for="apkProductUrlInput">Enlace de descarga *</label><input type="url" id="apkProductUrlInput" required placeholder="https://..." inputmode="url"><small>Debe comenzar con https://. El enlace actualizado se utilizará también al reenviar códigos existentes.</small></div>
+                            <div class="form-group"><label for="apkProductLogoInput">Enlace del logo</label><input type="url" id="apkProductLogoInput" placeholder="https://.../logo.png" inputmode="url"><small>Opcional. Usa una imagen pública en HTTPS. Si está vacío se mostrará el logo local o las iniciales.</small></div>
                             <div class="apk-catalog-form-actions"><button type="button" id="apkProductCancelButton" class="btn btn-secondary hidden" onclick="cancelApkProductEdit()">Cancelar edición</button><button type="submit" class="btn btn-primary">Guardar aplicación</button></div>
                         </form>
                     </section>

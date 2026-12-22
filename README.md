@@ -28,3 +28,7 @@ Después, inicia sesión como administrador y abre **Administrar aplicaciones**.
 La carpeta `docs/` contiene una página para clientes que consulta `apk_catalog` en Supabase. Los cambios del catálogo aparecen al recargar la página. La tabla debe existir para que la página muestre las aplicaciones.
 
 Para publicarla en GitHub Pages, abre **Settings → Pages**, elige **Deploy from a branch**, selecciona `main` y `/docs`, y guarda. GitHub mostrará la dirección pública cuando termine la publicación.
+
+### Logos
+
+Ejecuta `supabase-apk-logos.sql` una vez en **Supabase → SQL Editor** si ya habías creado el catálogo. En **Administrar aplicaciones** puedes editar cada aplicación y pegar el enlace HTTPS de su logo. El catálogo público mostrará el logo al recargarse. Algunos logos locales se recortaron de la imagen proporcionada y tienen la resolución de esa captura. Las aplicaciones sin logo muestran sus iniciales.

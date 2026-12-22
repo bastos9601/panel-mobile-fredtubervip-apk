@@ -28,6 +28,13 @@ const DEFAULT_APK_CATALOG = [
     { id: 'fredplay', name: 'Fredplay', url: 'https://dowforge.netlify.app/dowforge/0101013' }
 ];
 let APK_CATALOG = [...DEFAULT_APK_CATALOG];
+const LOCAL_APK_LOGOS = new Set(['auvore', 'dowforge', 'movie-plus', 'fredplay', 'fredtuber-vip', 'vip-latino', 'vip-play', 'vort3s-tv', 'youtube-premium-mobile']);
+
+function apkLogoMarkup(product) {
+    const logo = /^https:\/\//i.test(product.logo_url || '') ? product.logo_url : LOCAL_APK_LOGOS.has(product.id) ? `logos/${product.id}.png` : '';
+    const initials = String(product.name || 'APK').split(/\s+/).slice(0, 2).map(word => word[0] || '').join('').toUpperCase();
+    return `<span class="apk-logo" aria-hidden="true">${escapeHtml(initials)}${logo ? `<img src="${escapeHtml(logo)}" alt="" onerror="this.remove()">` : ''}</span>`;
+}
 
 const APK_DESCRIPTION_MARKER = /(?:\n|^)\[\[FREDAPP_APKS?:([a-z0-9,-]+)\]\]$/;
 
@@ -88,9 +95,9 @@ function populateApkSelectors() {
 async function loadApkCatalog() {
     if (!supabaseClient) return;
     try {
-        const { data, error } = await supabaseClient.from('apk_catalog').select('id,name,url').order('name');
+        const { data, error } = await supabaseClient.from('apk_catalog').select('*').order('name');
         if (error) throw error;
-        if (Array.isArray(data)) APK_CATALOG = data.map(item => ({ id: item.id, name: item.name, url: item.url }));
+        if (Array.isArray(data)) APK_CATALOG = data.map(item => ({ id: item.id, name: item.name, url: item.url, logo_url: item.logo_url }));
     } catch (error) {
         console.warn('No se pudo cargar apk_catalog; se usará el catálogo local.', error.message);
         APK_CATALOG = [...DEFAULT_APK_CATALOG];
@@ -587,6 +594,19 @@ async function showAdminPanel() {
     refreshCodes();
 }
 
+async function copyPublicCatalogLink() {
+    const input = document.getElementById('publicCatalogUrl');
+    if (!input) return;
+    try {
+        await navigator.clipboard.writeText(input.value);
+        showToast('Enlace del catálogo copiado.', 'success');
+    } catch (error) {
+        input.focus();
+        input.select();
+        showToast('Selecciona y copia el enlace del catálogo.', 'info');
+    }
+}
+
 function renderApkCatalog() {
     const tbody = document.getElementById('apkCatalogTableBody');
     if (!tbody) return;
@@ -600,13 +620,13 @@ function renderApkCatalog() {
     }
     tbody.innerHTML = APK_CATALOG.map(product => `
         <tr>
-            <td><strong>${escapeHtml(product.name)}</strong><small class="apk-catalog-id">${escapeHtml(product.id)}</small></td>
+            <td><div class="apk-logo-row">${apkLogoMarkup(product)}<div><strong>${escapeHtml(product.name)}</strong><small class="apk-catalog-id">${escapeHtml(product.id)}</small></div></div></td>
             <td><a href="${escapeHtml(product.url)}" target="_blank" rel="noopener noreferrer" class="apk-catalog-url">${escapeHtml(product.url)}</a></td>
             <td><div class="apk-catalog-actions"><button class="btn btn-info btn-sm" onclick="editApkProduct('${escapeHtml(product.id)}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="deleteApkProduct('${escapeHtml(product.id)}')">🗑️ Eliminar</button></div></td>
         </tr>`).join('');
     if (cards) cards.innerHTML = APK_CATALOG.map(product => `
         <article class="apk-product-card">
-            <div class="apk-product-card-heading"><strong>${escapeHtml(product.name)}</strong><span>APK</span></div>
+            <div class="apk-product-card-heading"><div class="apk-logo-row">${apkLogoMarkup(product)}<strong>${escapeHtml(product.name)}</strong></div><span>APK</span></div>
             <a class="apk-product-card-url" href="${escapeHtml(product.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(product.url)}</a>
             <div class="apk-catalog-actions"><button class="btn btn-info btn-sm" onclick="editApkProduct('${escapeHtml(product.id)}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="deleteApkProduct('${escapeHtml(product.id)}')">🗑️ Eliminar</button></div>
         </article>`).join('');
@@ -618,6 +638,7 @@ function showApkProductForm(product = null) {
     document.getElementById('apkProductIdInput').value = product?.id || '';
     document.getElementById('apkProductNameInput').value = product?.name || '';
     document.getElementById('apkProductUrlInput').value = product?.url || '';
+    document.getElementById('apkProductLogoInput').value = product?.logo_url || '';
     document.getElementById('apkProductFormTitle').textContent = product ? 'Editar aplicación' : 'Agregar aplicación';
     document.getElementById('apkProductCancelButton').classList.toggle('hidden', !product);
     if (!product) form.classList.remove('is-editing');
@@ -640,13 +661,15 @@ async function saveApkProduct(event) {
     const originalId = document.getElementById('apkProductIdInput').value;
     const name = document.getElementById('apkProductNameInput').value.trim();
     const url = document.getElementById('apkProductUrlInput').value.trim();
+    const logo_url = document.getElementById('apkProductLogoInput').value.trim();
     const id = originalId || name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!id || !name || !/^https:\/\//i.test(url)) return showToast('Completa el nombre y un enlace HTTPS válido.', 'error');
+    if (logo_url && !/^https:\/\//i.test(logo_url)) return showToast('El enlace del logo debe usar HTTPS.', 'error');
     if (!originalId && getApkProduct(id)) return showToast('Ya existe una aplicación con un nombre similar. Edítala desde la lista.', 'error');
     const button = document.querySelector('#apkProductForm button[type="submit"]');
     button.disabled = true;
     try {
-        const { error } = await supabaseClient.from('apk_catalog').upsert({ id, name, url, updated_at: new Date().toISOString() });
+        const { error } = await supabaseClient.from('apk_catalog').upsert({ id, name, url, logo_url: logo_url || null, updated_at: new Date().toISOString() });
         if (error) throw error;
         showToast(originalId ? 'Aplicación actualizada.' : 'Aplicación agregada.', 'success');
         document.getElementById('apkProductForm').reset();

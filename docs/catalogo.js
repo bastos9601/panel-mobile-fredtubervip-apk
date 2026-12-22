@@ -3,6 +3,23 @@ const search = document.getElementById('search');
 const count = document.getElementById('count');
 const empty = document.getElementById('empty');
 let applications = [];
+const localLogos = new Set(['auvore', 'dowforge', 'movie-plus', 'fredplay', 'fredtuber-vip', 'vip-latino', 'vip-play', 'vort3s-tv', 'youtube-premium-mobile']);
+
+function createLogo(app) {
+  const logo = document.createElement('div');
+  logo.className = 'app-logo';
+  logo.setAttribute('aria-hidden', 'true');
+  logo.textContent = app.name.split(/\s+/).slice(0, 2).map(word => word[0] || '').join('').toUpperCase();
+  const url = /^https:\/\//i.test(app.logo_url || '') ? app.logo_url : localLogos.has(app.id) ? `logos/${app.id}.png` : '';
+  if (url) {
+    const image = document.createElement('img');
+    image.alt = '';
+    image.addEventListener('error', () => image.remove());
+    image.src = url;
+    logo.append(image);
+  }
+  return logo;
+}
 
 function renderCatalog() {
   const query = search.value.trim().toLocaleLowerCase('es');
@@ -17,7 +34,7 @@ function renderCatalog() {
     link.rel = 'noopener noreferrer';
     link.textContent = 'Abrir descarga ↗';
     link.setAttribute('aria-label', `Abrir descarga de ${app.name}`);
-    card.append(title, link);
+    card.append(createLogo(app), title, link);
     return card;
   }));
   count.textContent = `${matches.length} aplicación${matches.length === 1 ? '' : 'es'} disponible${matches.length === 1 ? '' : 's'}`;
@@ -27,7 +44,7 @@ function renderCatalog() {
 async function loadCatalog() {
   count.textContent = 'Cargando aplicaciones…';
   try {
-    const response = await fetch(`${catalogConfig.url}/rest/v1/apk_catalog?select=name,url&order=name`, {
+    const response = await fetch(`${catalogConfig.url}/rest/v1/apk_catalog?select=*&order=name`, {
       headers: { apikey: catalogConfig.key }
     });
     if (!response.ok) throw new Error('No se pudo cargar el catálogo');
