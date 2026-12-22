@@ -5,6 +5,19 @@ const empty = document.getElementById('empty');
 const loadError = document.getElementById('loadError');
 const retry = document.getElementById('retry');
 let applications = [];
+const covers = [
+  ['#164d45', '#17283f', '#388d6c88'], ['#34366f', '#172b48', '#7963c988'],
+  ['#174a68', '#1b2947', '#318ab388'], ['#5c345a', '#282442', '#ad598888'],
+  ['#59432b', '#292c42', '#a77a4388'], ['#1d5157', '#222a4f', '#329c9a88']
+];
+
+function applyCover(element, name) {
+  const index = [...name].reduce((sum, character) => sum + character.codePointAt(0), 0) % covers.length;
+  const [start, end, accent] = covers[index];
+  element.style.setProperty('--cover-a', start);
+  element.style.setProperty('--cover-b', end);
+  element.style.setProperty('--accent', accent);
+}
 const localLogos = new Set(['auvore', 'dowforge', 'movie-plus', 'fredplay', 'fredtuber-vip', 'vip-latino', 'vip-play', 'vort3s-tv', 'youtube-premium-mobile']);
 
 function createLogo(app) {
@@ -30,8 +43,12 @@ function renderCatalog() {
   catalog.replaceChildren(...matches.map(app => {
     const card = document.createElement('article');
     card.className = 'app-card';
-    const heading = document.createElement('div');
-    heading.className = 'app-heading';
+    const visual = document.createElement('div');
+    visual.className = 'app-visual';
+    applyCover(visual, app.id || app.name);
+    visual.append(createLogo(app));
+    const body = document.createElement('div');
+    body.className = 'app-body';
     const details = document.createElement('div');
     const title = document.createElement('h2');
     title.className = 'app-title';
@@ -40,7 +57,6 @@ function renderCatalog() {
     label.className = 'app-label';
     label.textContent = 'Aplicación';
     details.append(title, label);
-    heading.append(createLogo(app), details);
     const link = document.createElement('a');
     link.className = 'download-link';
     link.href = app.url;
@@ -48,7 +64,8 @@ function renderCatalog() {
     link.rel = 'noopener noreferrer';
     link.innerHTML = 'Ver descarga <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>';
     link.setAttribute('aria-label', `Abrir descarga de ${app.name}`);
-    card.append(heading, link);
+    body.append(details, link);
+    card.append(visual, body);
     return card;
   }));
   count.textContent = `${matches.length} aplicación${matches.length === 1 ? '' : 'es'} disponible${matches.length === 1 ? '' : 's'}`;
