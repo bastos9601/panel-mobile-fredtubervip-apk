@@ -421,11 +421,17 @@
                     <h3 id="accessSectionTitle" class="form-section-title">Datos del acceso</h3>
                     <div class="form-group">
                         <label for="codeInput">Código PIN <span class="required-mark">Obligatorio</span></label>
-                        <input type="text" id="codeInput" required placeholder="Ejemplo: 123456" maxlength="50" autocomplete="off">
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <input type="text" id="codeInput" required placeholder="Ejemplo: 123456" maxlength="50" autocomplete="off" style="flex: 1;">
+                            <button type="button" onclick="generateRandomCode()" class="btn btn-secondary" style="white-space: nowrap; padding: 8px 16px;" title="Generar código aleatorio">
+                                🔄 Generar
+                            </button>
+                        </div>
+                        <small style="color: #666; font-size: 0.85em;">Se genera automáticamente al crear un nuevo código. Puedes regenerarlo o editarlo manualmente.</small>
                     </div>
                     <div class="form-group">
-                        <label for="descriptionInput">Nombre del cliente <span class="optional-mark">Opcional</span></label>
-                        <input type="text" id="descriptionInput" placeholder="Ejemplo: Cliente VIP">
+                        <label for="descriptionInput">Nombre del cliente <span class="required-mark">Obligatorio</span></label>
+                        <input type="text" id="descriptionInput" placeholder="Ejemplo: Cliente VIP" required>
                     </div>
                     <div class="form-group apk-product-group">
                         <label>Aplicaciones <span class="required-mark">Obligatorias al crear</span></label>
@@ -438,9 +444,25 @@
                 <section class="form-section" aria-labelledby="deliverySectionTitle">
                     <h3 id="deliverySectionTitle" class="form-section-title">Entrega al cliente</h3>
                     <div class="form-group">
-                        <label for="phoneInput">WhatsApp <span class="optional-mark">Opcional</span></label>
-                        <input type="tel" id="phoneInput" placeholder="+51 999 999 999" pattern="[+]?[0-9\s]+" maxlength="20" autocomplete="tel">
-                        <small>Al guardar, se abrirá WhatsApp con el código, vencimiento y enlace listos para enviar.</small>
+                        <label for="phoneInput">WhatsApp <span class="required-mark">Obligatorio</span></label>
+                        <div style="display: flex; gap: 8px; align-items: flex-start;">
+                            <select id="countryCodeSelect" style="width: 120px; flex-shrink: 0;" onchange="updatePhoneFormat()" required>
+                                <option value="+51" selected>🇵🇪 +51 Perú</option>
+                                <option value="+52">🇲🇽 +52 México</option>
+                                <option value="+57">🇨🇴 +57 Colombia</option>
+                                <option value="+54">🇦🇷 +54 Argentina</option>
+                                <option value="+56">🇨🇱 +56 Chile</option>
+                                <option value="+593">🇪🇨 +593 Ecuador</option>
+                                <option value="+58">🇻🇪 +58 Venezuela</option>
+                                <option value="+591">🇧🇴 +591 Bolivia</option>
+                                <option value="+595">🇵🇾 +595 Paraguay</option>
+                                <option value="+598">🇺🇾 +598 Uruguay</option>
+                                <option value="+34">🇪🇸 +34 España</option>
+                                <option value="+1">🇺🇸 +1 USA</option>
+                            </select>
+                            <input type="tel" id="phoneInput" placeholder="999 999 999" maxlength="25" autocomplete="tel" style="flex: 1;" oninput="autoDetectCountry()" onblur="formatPhoneNumber()" required>
+                        </div>
+                        <small id="phoneHelp">Escribe el número y se detectará el país automáticamente. Al guardar, se abrirá WhatsApp.</small>
                     </div>
                     <div id="codePreview" class="code-preview" aria-live="polite">
                         <div class="preview-heading"><span class="preview-icon">✉</span><span>Vista previa del mensaje</span></div>
@@ -454,20 +476,34 @@
                 <section class="form-section" aria-labelledby="validitySectionTitle">
                     <h3 id="validitySectionTitle" class="form-section-title">Vigencia y dispositivos</h3>
                     <div class="form-group">
-                        <label for="maxUsesInput">Límite de dispositivos <span class="optional-mark">Opcional</span></label>
-                        <input type="number" id="maxUsesInput" placeholder="Sin límite" min="1">
+                        <label for="maxUsesInput">Límite de dispositivos <span class="required-mark">Obligatorio</span></label>
+                        <input type="number" id="maxUsesInput" placeholder="Ejemplo: 5" min="1" required>
                         <small>Define cuántos dispositivos podrán usar este código.</small>
                     </div>
                     <div class="form-group">
-                        <label for="expiresInput">Fecha y hora de expiración <span class="required-mark">Obligatorio</span></label>
-                        <input type="datetime-local" id="expiresInput" required>
-                        <small>La fecha se mostrará en la zona horaria de Perú.</small>
+                        <label for="monthsInput">Duración de validez <span class="required-mark">Obligatorio</span></label>
+                        <select id="monthsInput" required onchange="updateExpiryFromMonths()">
+                            <option value="">Selecciona la duración</option>
+                            <option value="1">1 mes (30 días)</option>
+                            <option value="2">2 meses (60 días)</option>
+                            <option value="3">3 meses (90 días)</option>
+                            <option value="4">4 meses (120 días)</option>
+                            <option value="5">5 meses (150 días)</option>
+                            <option value="6" selected>6 meses (180 días)</option>
+                            <option value="7">7 meses (210 días)</option>
+                            <option value="8">8 meses (240 días)</option>
+                            <option value="9">9 meses (270 días)</option>
+                            <option value="10">10 meses (300 días)</option>
+                            <option value="11">11 meses (330 días)</option>
+                            <option value="12">12 meses (360 días)</option>
+                        </select>
+                        <small>El código expirará a partir de hoy según los meses seleccionados.</small>
                     </div>
-                    <div class="form-group form-row days-validity-group">
-                        <div>
-                            <label for="daysInput">O define días de validez <span class="optional-mark">Opcional</span></label>
-                            <input type="number" id="daysInput" placeholder="Ejemplo: 180" min="1" onchange="updateExpiryFromDays()">
-                        </div>
+                    <div class="form-group">
+                        <label for="expiresInput">Fecha de expiración calculada</label>
+                        <input type="text" id="expiresDisplay" readonly style="background-color: #f5f5f5; cursor: not-allowed;" placeholder="Selecciona la duración arriba">
+                        <input type="hidden" id="expiresInput" required>
+                        <small>La fecha se mostrará en la zona horaria de Perú.</small>
                     </div>
                     <div class="demo-panel">
                         <div class="demo-panel-copy">
@@ -550,7 +586,23 @@
                 </div>
                 <div class="form-group">
                     <label for="resellerPhone">📱 WhatsApp (Opcional)</label>
-                    <input type="tel" id="resellerPhone" placeholder="+51 999 999 999" pattern="[+]?[0-9\s]+" maxlength="20">
+                    <div style="display: flex; gap: 8px; align-items: flex-start;">
+                        <select id="resellerCountryCodeSelect" style="width: 120px; flex-shrink: 0;" onchange="updateResellerPhoneFormat()">
+                            <option value="+51" selected>🇵🇪 +51 Perú</option>
+                            <option value="+52">🇲🇽 +52 México</option>
+                            <option value="+57">🇨🇴 +57 Colombia</option>
+                            <option value="+54">🇦🇷 +54 Argentina</option>
+                            <option value="+56">🇨🇱 +56 Chile</option>
+                            <option value="+593">🇪🇨 +593 Ecuador</option>
+                            <option value="+58">🇻🇪 +58 Venezuela</option>
+                            <option value="+591">🇧🇴 +591 Bolivia</option>
+                            <option value="+595">🇵🇾 +595 Paraguay</option>
+                            <option value="+598">🇺🇾 +598 Uruguay</option>
+                            <option value="+34">🇪🇸 +34 España</option>
+                            <option value="+1">🇺🇸 +1 USA</option>
+                        </select>
+                        <input type="tel" id="resellerPhone" placeholder="999 999 999" maxlength="25" style="flex: 1;" oninput="autoDetectResellerCountry()" onblur="formatResellerPhoneNumber()">
+                    </div>
                     <small>Se enviará usuario y contraseña por WhatsApp al crear el revendedor</small>
                 </div>
                 <div class="form-group" id="passwordGroup">

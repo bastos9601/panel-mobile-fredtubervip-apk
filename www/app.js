@@ -107,7 +107,7 @@ async function loadApkCatalog() {
 }
 
 function bindCodePreview() {
-    ['codeInput', 'expiresInput'].forEach(id => {
+    ['codeInput', 'expiresInput', 'monthsInput'].forEach(id => {
         const input = document.getElementById(id);
         if (input) {
             input.addEventListener('input', updateCodePreview);
@@ -1076,6 +1076,25 @@ function resetCodeFilters() {
 // OPERACIONES CRUD
 // ==========================================
 
+// Función para generar código aleatorio de 6 dígitos
+function generateRandomCode() {
+    // Generar un número aleatorio de 6 dígitos (100000 a 999999)
+    const randomCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const codeInput = document.getElementById('codeInput');
+    codeInput.value = randomCode;
+    
+    // Disparar el evento de cambio para actualizar la vista previa
+    codeInput.dispatchEvent(new Event('input'));
+    
+    console.log('🔑 [DEBUG] Código aleatorio generado:', randomCode);
+    
+    // Efecto visual opcional
+    codeInput.style.backgroundColor = '#e8f5e9';
+    setTimeout(() => {
+        codeInput.style.backgroundColor = '';
+    }, 500);
+}
+
 function showAddCodeModal() {
     document.getElementById('modalTitle').textContent = 'Nuevo Código';
     document.getElementById('codeForm').reset();
@@ -1083,10 +1102,13 @@ function showAddCodeModal() {
     setSelectedApkIds([]);
     document.getElementById('activeInput').checked = true;
     
-    // Establecer fecha por defecto (6 meses desde hoy) en hora local
-    const futureDate = new Date();
-    futureDate.setMonth(futureDate.getMonth() + 6);
-    document.getElementById('expiresInput').value = formatDateTimeForInput(futureDate);
+    // Establecer 6 meses por defecto
+    document.getElementById('monthsInput').value = '6';
+    updateExpiryFromMonths();
+    
+    // Establecer límite de dispositivos por defecto (5 dispositivos)
+    document.getElementById('maxUsesInput').value = '5';
+    
     document.getElementById('codeForm').classList.remove('is-editing');
     
     // 🆕 Limpiar marcador de demo y estilos
@@ -1094,6 +1116,10 @@ function showAddCodeModal() {
     expiresInput.removeAttribute('data-is-demo');
     expiresInput.style.border = '';
     expiresInput.style.backgroundColor = '';
+    
+    // 🆕 Generar código automáticamente al crear nuevo
+    generateRandomCode();
+    
     updateCodePreview();
     
     document.getElementById('codeModal').classList.remove('hidden');
@@ -1103,7 +1129,7 @@ function editCode(id) {
     const code = allCodes.find(c => c.id === id);
     if (!code) return;
     
-    // Convertir la fecha UTC a zona horaria local para el input
+    // Convertir la fecha UTC a zona horaria local
     const utcDate = new Date(code.expires_at);
     const localDateString = formatDateTimeForInput(utcDate);
     const codeMetadata = splitCodeDescription(code.description);
@@ -1115,7 +1141,24 @@ function editCode(id) {
     document.getElementById('descriptionInput').value = codeMetadata.description;
     setSelectedApkIds(codeMetadata.apkIds);
     document.getElementById('maxUsesInput').value = code.max_uses || '';
+    
+    // Configurar el hidden input con la fecha actual
     document.getElementById('expiresInput').value = localDateString;
+    
+    // Calcular cuántos meses faltan aproximadamente
+    const now = new Date();
+    const monthsDiff = Math.round((utcDate - now) / (1000 * 60 * 60 * 24 * 30));
+    
+    // Configurar el selector de meses
+    if (monthsDiff >= 1 && monthsDiff <= 12) {
+        document.getElementById('monthsInput').value = monthsDiff.toString();
+    } else {
+        document.getElementById('monthsInput').value = '6'; // valor por defecto
+    }
+    
+    // Mostrar la fecha en el campo de solo lectura
+    document.getElementById('expiresDisplay').value = formatDateTimeForDisplay(utcDate);
+    
     const expiresInput = document.getElementById('expiresInput');
     if (code.is_demo) {
         expiresInput.setAttribute('data-is-demo', 'true');
@@ -1127,7 +1170,34 @@ function editCode(id) {
         expiresInput.style.backgroundColor = '';
     }
     document.getElementById('activeInput').checked = code.active;
-    document.getElementById('phoneInput').value = code.phone_number || ''; // 🆕 Cargar número guardado
+    
+    // 🆕 Cargar número de WhatsApp con detección de código de país
+    if (code.phone_number) {
+        const phoneInput = document.getElementById('phoneInput');
+        const countrySelect = document.getElementById('countryCodeSelect');
+        
+        let phoneNumber = code.phone_number.trim();
+        let countryCode = '+51'; // Por defecto Perú
+        let numberWithoutCode = phoneNumber;
+        
+        // Detectar código de país en el número guardado
+        for (const code of Object.keys(phonePatterns)) {
+            if (phoneNumber.startsWith(code)) {
+                countryCode = code;
+                numberWithoutCode = phoneNumber.substring(code.length);
+                break;
+            }
+        }
+        
+        countrySelect.value = countryCode;
+        phoneInput.value = numberWithoutCode;
+        
+        console.log(`📱 [EDIT] Cargado teléfono: ${countryCode} ${numberWithoutCode}`);
+    } else {
+        document.getElementById('phoneInput').value = '';
+        document.getElementById('countryCodeSelect').value = '+51';
+    }
+    
     updateCodePreview();
     
     document.getElementById('codeModal').classList.remove('hidden');
@@ -1135,6 +1205,165 @@ function editCode(id) {
 
 function closeModal() {
     document.getElementById('codeModal').classList.add('hidden');
+}
+
+// ==========================================
+// DETECCIÓN Y FORMATEO DE NÚMEROS DE TELÉFONO
+// ==========================================
+
+// Diccionario de patrones de números por país
+const phonePatterns = {
+    '+51': { regex: /^9\d{8}$/, length: 9, name: 'Perú' },           // Perú: 9 dígitos comenzando con 9
+    '+52': { regex: /^[1-9]\d{9}$/, length: 10, name: 'México' },    // México: 10 dígitos
+    '+57': { regex: /^3\d{9}$/, length: 10, name: 'Colombia' },      // Colombia: 10 dígitos comenzando con 3
+    '+54': { regex: /^9?\d{9,10}$/, length: [10, 11], name: 'Argentina' }, // Argentina: 10-11 dígitos
+    '+56': { regex: /^9\d{8}$/, length: 9, name: 'Chile' },          // Chile: 9 dígitos comenzando con 9
+    '+593': { regex: /^9\d{8}$/, length: 9, name: 'Ecuador' },       // Ecuador: 9 dígitos comenzando con 9
+    '+58': { regex: /^4\d{9}$/, length: 10, name: 'Venezuela' },     // Venezuela: 10 dígitos comenzando con 4
+    '+591': { regex: /^[67]\d{7}$/, length: 8, name: 'Bolivia' },    // Bolivia: 8 dígitos comenzando con 6 o 7
+    '+595': { regex: /^9\d{8}$/, length: 9, name: 'Paraguay' },      // Paraguay: 9 dígitos comenzando con 9
+    '+598': { regex: /^9\d{7}$/, length: 8, name: 'Uruguay' },       // Uruguay: 8 dígitos comenzando con 9
+    '+34': { regex: /^[6-7]\d{8}$/, length: 9, name: 'España' },     // España: 9 dígitos comenzando con 6 o 7
+    '+1': { regex: /^\d{10}$/, length: 10, name: 'USA' }             // USA: 10 dígitos
+};
+
+// Detectar país automáticamente mientras el usuario escribe
+function autoDetectCountry() {
+    const input = document.getElementById('phoneInput');
+    const select = document.getElementById('countryCodeSelect');
+    
+    if (!input || !select) return;
+    
+    // Limpiar el número: quitar espacios, guiones, paréntesis, signos +
+    let cleanNumber = input.value.replace(/[\s\-\(\)\+]/g, '');
+    
+    // Si el número está vacío, no hacer nada
+    if (cleanNumber.length < 3) return;
+    
+    // Intentar detectar el país
+    for (const [code, pattern] of Object.entries(phonePatterns)) {
+        if (pattern.regex.test(cleanNumber)) {
+            select.value = code;
+            console.log(`📱 [AUTO-DETECT] Detectado ${pattern.name} (${code}) para: ${cleanNumber}`);
+            return;
+        }
+    }
+}
+
+// Formatear número al salir del campo (blur)
+function formatPhoneNumber() {
+    const input = document.getElementById('phoneInput');
+    const select = document.getElementById('countryCodeSelect');
+    
+    if (!input || !select) return;
+    
+    let cleanNumber = input.value.replace(/[\s\-\(\)\+]/g, '');
+    
+    if (cleanNumber.length === 0) return;
+    
+    // Si el número ya tiene código de país, extraerlo
+    for (const code of Object.keys(phonePatterns)) {
+        const codeDigits = code.replace('+', '');
+        if (cleanNumber.startsWith(codeDigits)) {
+            cleanNumber = cleanNumber.substring(codeDigits.length);
+            select.value = code;
+            break;
+        }
+    }
+    
+    // Actualizar el input solo con el número sin código
+    input.value = cleanNumber;
+    
+    console.log(`📱 [FORMAT] Número formateado: ${select.value} ${cleanNumber}`);
+}
+
+// Actualizar formato cuando se cambia el selector de país manualmente
+function updatePhoneFormat() {
+    const select = document.getElementById('countryCodeSelect');
+    const input = document.getElementById('phoneInput');
+    
+    if (select && input) {
+        console.log(`📱 [MANUAL] País cambiado a: ${select.value}`);
+    }
+}
+
+// Obtener número completo con código de país
+function getFullPhoneNumber() {
+    const input = document.getElementById('phoneInput');
+    const select = document.getElementById('countryCodeSelect');
+    
+    if (!input || !select) return '';
+    
+    const cleanNumber = input.value.replace(/[\s\-\(\)\+]/g, '');
+    
+    if (cleanNumber.length === 0) return '';
+    
+    return `${select.value}${cleanNumber}`;
+}
+
+// ==========================================
+// FUNCIONES PARA REVENDEDORES (duplicadas para el otro formulario)
+// ==========================================
+
+function autoDetectResellerCountry() {
+    const input = document.getElementById('resellerPhone');
+    const select = document.getElementById('resellerCountryCodeSelect');
+    
+    if (!input || !select) return;
+    
+    let cleanNumber = input.value.replace(/[\s\-\(\)\+]/g, '');
+    
+    if (cleanNumber.length < 3) return;
+    
+    for (const [code, pattern] of Object.entries(phonePatterns)) {
+        if (pattern.regex.test(cleanNumber)) {
+            select.value = code;
+            console.log(`📱 [AUTO-DETECT RESELLER] Detectado ${pattern.name} (${code})`);
+            return;
+        }
+    }
+}
+
+function formatResellerPhoneNumber() {
+    const input = document.getElementById('resellerPhone');
+    const select = document.getElementById('resellerCountryCodeSelect');
+    
+    if (!input || !select) return;
+    
+    let cleanNumber = input.value.replace(/[\s\-\(\)\+]/g, '');
+    
+    if (cleanNumber.length === 0) return;
+    
+    for (const code of Object.keys(phonePatterns)) {
+        const codeDigits = code.replace('+', '');
+        if (cleanNumber.startsWith(codeDigits)) {
+            cleanNumber = cleanNumber.substring(codeDigits.length);
+            select.value = code;
+            break;
+        }
+    }
+    
+    input.value = cleanNumber;
+}
+
+function updateResellerPhoneFormat() {
+    const select = document.getElementById('resellerCountryCodeSelect');
+    if (select) {
+        console.log(`📱 [MANUAL RESELLER] País cambiado a: ${select.value}`);
+    }
+}
+
+function getFullResellerPhoneNumber() {
+    const input = document.getElementById('resellerPhone');
+    const select = document.getElementById('resellerCountryCodeSelect');
+    
+    if (!input || !select) return '';
+    
+    const cleanNumber = input.value.replace(/[\s\-\(\)\+]/g, '');
+    
+    if (cleanNumber.length === 0) return '';
+    
+    return `${select.value}${cleanNumber}`;
 }
 
 async function handleSaveCode(e) {
@@ -1147,13 +1376,15 @@ async function handleSaveCode(e) {
     const maxUsesInput = document.getElementById('maxUsesInput').value.trim();
     const expires_at_input = document.getElementById('expiresInput').value;
     const active = document.getElementById('activeInput').checked;
-    const phone = document.getElementById('phoneInput').value.trim(); // 🆕 Número de WhatsApp
+    
+    // 🆕 Obtener número completo con código de país
+    const phone = getFullPhoneNumber();
     
     // 🆕 Detectar si es un código demo (5 horas)
     const expiresInput = document.getElementById('expiresInput');
     const isDemo = expiresInput.getAttribute('data-is-demo') === 'true';
     
-    console.log('📱 [DEBUG] Número ingresado en formulario:', phone);
+    console.log('📱 [DEBUG] Número completo con código de país:', phone);
     console.log('⏱️ [DEBUG] Es demo:', isDemo);
     
     // 🆕 Si es revendedor y NO es demo, verificar créditos antes de crear
@@ -1164,8 +1395,24 @@ async function handleSaveCode(e) {
         }
     }
     
-    if (!code || !expires_at_input) {
-        showToast('Por favor completa los campos requeridos', 'error');
+    // ✅ Validar campos obligatorios
+    if (!code) {
+        showToast('El código PIN es obligatorio', 'error');
+        return;
+    }
+    
+    if (!description) {
+        showToast('El nombre del cliente es obligatorio', 'error');
+        return;
+    }
+    
+    if (!phone) {
+        showToast('El número de WhatsApp es obligatorio', 'error');
+        return;
+    }
+    
+    if (!expires_at_input) {
+        showToast('La duración de validez es obligatoria', 'error');
         return;
     }
 
@@ -1175,33 +1422,32 @@ async function handleSaveCode(e) {
         return;
     }
     
-    // Validar max_uses
+    // Validar max_uses (ahora es obligatorio)
     let max_uses = null;
-    if (maxUsesInput !== '') {
-        const parsedMaxUses = parseInt(maxUsesInput);
-        if (isNaN(parsedMaxUses) || parsedMaxUses < 1) {
-            showToast('El límite de usos debe ser un número positivo', 'error');
-            return;
-        }
-        max_uses = parsedMaxUses;
+    if (maxUsesInput === '') {
+        showToast('El límite de dispositivos es obligatorio', 'error');
+        return;
     }
     
-    // 🆕 Validar y limpiar número de WhatsApp si se proporciona
-    let phone_number = null;
-    if (phone) {
-        const cleanPhone = phone.trim().replace(/[^\d+]/g, '');
-        console.log('📱 [DEBUG] Número limpio:', cleanPhone);
-        console.log('📱 [DEBUG] Longitud del número:', cleanPhone.length);
-        
-        if (cleanPhone.length < 10) {
-            showToast('❌ Número de WhatsApp inválido. Debe tener al menos 10 dígitos.', 'error');
-            return;
-        }
-        phone_number = cleanPhone;
-        console.log('📱 [DEBUG] Número validado para guardar:', phone_number);
-    } else {
-        console.log('📱 [DEBUG] No se proporcionó número de WhatsApp');
+    const parsedMaxUses = parseInt(maxUsesInput);
+    if (isNaN(parsedMaxUses) || parsedMaxUses < 1) {
+        showToast('El límite de dispositivos debe ser un número positivo', 'error');
+        return;
     }
+    max_uses = parsedMaxUses;
+    
+    // 🆕 Validar número de WhatsApp
+    const cleanPhone = phone.trim().replace(/[^\d+]/g, '');
+    console.log('📱 [DEBUG] Número limpio:', cleanPhone);
+    console.log('📱 [DEBUG] Longitud del número:', cleanPhone.length);
+    
+    if (cleanPhone.length < 10) {
+        showToast('❌ Número de WhatsApp inválido. Debe tener al menos 10 dígitos.', 'error');
+        return;
+    }
+    
+    const phone_number = cleanPhone;
+    console.log('📱 [DEBUG] Número validado para guardar:', phone_number);
     
     try {
         // ==============================
@@ -1225,7 +1471,7 @@ async function handleSaveCode(e) {
             max_uses: max_uses,
             expires_at,
             active,
-            phone_number: phone_number, // 🆕 Guardar número de WhatsApp
+            phone_number: phone_number, // 🆕 Guardar número de WhatsApp (obligatorio)
             is_demo: isDemo // 🆕 Indicar si es demo (no consume créditos)
         };
         
@@ -1331,7 +1577,9 @@ async function handleSaveCode(e) {
         
         closeModal();
         await refreshCodes({ silent: true });
-        if (!id && phone_number) {
+        
+        // 🆕 Siempre abrir WhatsApp al guardar (crear o editar)
+        if (phone_number) {
             console.log('📱 [DEBUG] Abriendo WhatsApp con número:', phone_number);
             sendCodeViaWhatsApp(code, phone_number, expires_at, apkProductIds);
         }
@@ -1434,6 +1682,39 @@ async function extendCode(id) {
 // UTILIDADES
 // ==========================================
 
+function updateExpiryFromMonths() {
+    const months = document.getElementById('monthsInput').value;
+    if (months && !isNaN(months) && parseInt(months) > 0) {
+        const futureDate = new Date();
+        futureDate.setMonth(futureDate.getMonth() + parseInt(months));
+        
+        // Actualizar el campo hidden para el envío del formulario
+        document.getElementById('expiresInput').value = formatDateTimeForInput(futureDate);
+        
+        // Mostrar la fecha calculada en formato legible
+        const expiresDisplay = document.getElementById('expiresDisplay');
+        expiresDisplay.value = formatDateTimeForDisplay(futureDate);
+        
+        clearDemoIndicator();
+        updateCodePreview();
+        
+        console.log(`📅 [DEBUG] Expiración configurada a ${months} mes(es):`, futureDate);
+    }
+}
+
+// Función auxiliar para formatear la fecha en formato legible
+function formatDateTimeForDisplay(date) {
+    const options = { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'America/Lima'
+    };
+    return date.toLocaleString('es-PE', options);
+}
+
 function updateExpiryFromDays() {
     const days = document.getElementById('daysInput').value;
     if (days && !isNaN(days) && parseInt(days) > 0) {
@@ -1477,8 +1758,14 @@ function createDemo5Hours() {
     const futureDate = new Date();
     futureDate.setHours(futureDate.getHours() + 5);
     
+    // Actualizar el campo hidden
     document.getElementById('expiresInput').value = formatDateTimeForInput(futureDate);
-    document.getElementById('daysInput').value = '';
+    
+    // Resetear el selector de meses ya que esto es un caso especial
+    document.getElementById('monthsInput').value = '';
+    
+    // Mostrar la fecha en el campo de solo lectura
+    document.getElementById('expiresDisplay').value = formatDateTimeForDisplay(futureDate);
     
     // Marcar visualmente que es un demo
     const expiresInput = document.getElementById('expiresInput');
@@ -1929,6 +2216,34 @@ function editReseller(id) {
     document.getElementById('resellerUsername').disabled = true; // No permitir cambiar username
     document.getElementById('resellerName').value = reseller.full_name || '';
     document.getElementById('resellerPlatform').value = reseller.platform || 'fredtube'; // 🆕 Cargar plataforma
+    
+    // 🆕 Cargar número de WhatsApp con detección de código de país
+    if (reseller.phone) {
+        const phoneInput = document.getElementById('resellerPhone');
+        const countrySelect = document.getElementById('resellerCountryCodeSelect');
+        
+        let phoneNumber = reseller.phone.trim();
+        let countryCode = '+51'; // Por defecto Perú
+        let numberWithoutCode = phoneNumber;
+        
+        // Detectar código de país en el número guardado
+        for (const code of Object.keys(phonePatterns)) {
+            if (phoneNumber.startsWith(code)) {
+                countryCode = code;
+                numberWithoutCode = phoneNumber.substring(code.length);
+                break;
+            }
+        }
+        
+        countrySelect.value = countryCode;
+        phoneInput.value = numberWithoutCode;
+        
+        console.log(`📱 [EDIT RESELLER] Cargado teléfono: ${countryCode} ${numberWithoutCode}`);
+    } else {
+        document.getElementById('resellerPhone').value = '';
+        document.getElementById('resellerCountryCodeSelect').value = '+51';
+    }
+    
     document.getElementById('resellerPasswordNew').value = '';
     document.getElementById('resellerPasswordNew').required = false;
     document.getElementById('passwordHint').textContent = 'Deja vacío para mantener la contraseña actual';
@@ -1953,7 +2268,10 @@ async function handleSaveReseller(e) {
     const username = document.getElementById('resellerUsername').value.trim();
     const full_name = document.getElementById('resellerName').value.trim();
     const platform = document.getElementById('resellerPlatform').value; // 🆕 Obtener plataforma
-    const phone = document.getElementById('resellerPhone').value.trim(); // 🆕 WhatsApp
+    
+    // 🆕 Obtener número completo con código de país
+    const phone = getFullResellerPhoneNumber();
+    
     const password = document.getElementById('resellerPasswordNew').value;
     const credits = parseInt(document.getElementById('resellerCreditsInput').value) || 0;
     const notes = document.getElementById('resellerNotes').value.trim();
@@ -1988,15 +2306,13 @@ async function handleSaveReseller(e) {
         return;
     }
     
-    // 🆕 Validar y limpiar número de WhatsApp si se proporciona
-    let cleanPhone = null;
-    if (phone) {
-        cleanPhone = phone.replace(/[^\d+]/g, '');
-        if (cleanPhone.length < 10) {
-            showToast('❌ Número de WhatsApp inválido. Debe tener al menos 10 dígitos.', 'error');
-            return;
-        }
+    // 🆕 Validar número de WhatsApp si se proporciona
+    if (phone && phone.length < 10) {
+        showToast('❌ Número de WhatsApp inválido. Debe incluir código de país y número completo.', 'error');
+        return;
     }
+    
+    console.log('📱 [RESELLER] Número completo:', phone);
     
     console.log('Validación OK, guardando...');
     
@@ -2007,7 +2323,7 @@ async function handleSaveReseller(e) {
             platform, // 🆕 Guardar plataforma
             notes: notes || null,
             active,
-            phone: cleanPhone // 🆕 Guardar teléfono
+            phone: phone || null // 🆕 Guardar teléfono con código de país
         };
         
         // Agregar hash de contraseña si se proporcionó
@@ -2043,8 +2359,8 @@ async function handleSaveReseller(e) {
             }
             
             // 🆕 Enviar datos de acceso por WhatsApp si se proporcionó teléfono
-            if (cleanPhone && password) {
-                sendResellerAccessViaWhatsApp(username, password, cleanPhone, platform);
+            if (phone && password) {
+                sendResellerAccessViaWhatsApp(username, password, phone, platform);
             }
             
             showToast('Revendedor creado correctamente', 'success');
