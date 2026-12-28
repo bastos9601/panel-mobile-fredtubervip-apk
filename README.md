@@ -32,3 +32,15 @@ Para publicarla en GitHub Pages, abre **Settings → Pages**, elige **Deploy fro
 ### Logos
 
 Ejecuta `supabase-apk-logos.sql` una vez en **Supabase → SQL Editor** si ya habías creado el catálogo. En **Administrar aplicaciones** puedes editar cada aplicación y pegar el enlace HTTPS de su logo. El catálogo público mostrará el logo al recargarse. Algunos logos locales se recortaron de la imagen proporcionada y tienen la resolución de esa captura. Las aplicaciones sin logo muestran sus iniciales.
+
+## Asistente del panel
+
+El panel incluye un asistente flotante con saludo por usuario, ayuda de uso y avisos de códigos vencidos o por vencer (7 días). El estado exacto de los códigos se procesa localmente en la app; las preguntas generales se envían a una Supabase Edge Function junto con estadísticas sin teléfonos ni códigos de acceso.
+
+Para activarlo en el proyecto Supabase:
+
+1. Ejecuta `supabase-panel-assistant.sql` una vez en **Supabase → SQL Editor**.
+2. Instala e inicia sesión en Supabase CLI, enlaza el proyecto `sxhupinyysffokplogvj` y despliega `supabase/functions/panel-assistant` con `supabase functions deploy panel-assistant`.
+3. Inicia sesión como administrador en el APK, abre el asistente con el botón flotante, pulsa ⚙ y guarda una clave nueva de Gemini. La clave se guarda en Supabase Vault; no se muestra ni se incorpora al APK.
+
+El asistente limita las consultas a 20 por minuto por IP y 500 al día en total. La clave de Gemini compartida anteriormente debe revocarse antes de guardar una nueva.

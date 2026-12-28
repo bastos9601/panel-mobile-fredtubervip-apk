@@ -557,6 +557,42 @@
         </div>
     </div>
 
+    <section id="panelAssistant" class="panel-assistant hidden" aria-label="Asistente del panel">
+        <button id="panelAssistantLauncher" class="assistant-launcher" type="button" aria-label="Abrir asistente del panel" aria-expanded="false">
+            <span aria-hidden="true">✦</span>
+            <span id="panelAssistantBadge" class="assistant-badge hidden"></span>
+        </button>
+        <div id="panelAssistantWindow" class="assistant-window hidden" role="dialog" aria-modal="false" aria-labelledby="panelAssistantTitle">
+            <header class="assistant-header">
+                <div class="assistant-heading-copy">
+                    <span class="assistant-mark" aria-hidden="true">✦</span>
+                    <div><h2 id="panelAssistantTitle">Asistente del panel</h2><p id="panelAssistantSubtitle">Ayuda con tu panel y tus códigos</p></div>
+                </div>
+                <div class="assistant-header-actions">
+                    <button id="panelAssistantSettingsToggle" class="assistant-icon-button hidden" type="button" aria-label="Configurar Gemini" title="Configurar Gemini">⚙</button>
+                    <button id="panelAssistantClose" class="assistant-icon-button" type="button" aria-label="Cerrar asistente">×</button>
+                </div>
+            </header>
+            <section id="panelAssistantKeyPanel" class="assistant-key-panel hidden" aria-label="Configuración de Gemini">
+                <form id="panelAssistantKeyForm">
+                    <label for="panelAssistantApiKey">Clave nueva de Gemini</label>
+                    <div class="assistant-key-entry"><input id="panelAssistantApiKey" type="password" autocomplete="new-password" placeholder="Pega una clave nueva" minlength="20" required><button class="assistant-save-key" type="submit">Guardar</button></div>
+                    <small id="panelAssistantKeyStatus">La clave se guarda en Supabase Vault y no se devuelve a la aplicación.</small>
+                </form>
+            </section>
+            <div id="panelAssistantMessages" class="assistant-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+            <div class="assistant-quick-actions">
+                <button type="button" data-assistant-question="¿Qué códigos vencen dentro de los próximos 7 días?">Códigos por vencer</button>
+                <button type="button" data-assistant-question="¿Qué puedo hacer en este panel?">Ayuda del panel</button>
+            </div>
+            <form id="panelAssistantForm" class="assistant-compose">
+                <label class="sr-only" for="panelAssistantInput">Escribe tu pregunta</label>
+                <input id="panelAssistantInput" type="text" maxlength="1200" placeholder="Pregunta sobre el panel…" autocomplete="off" required>
+                <button type="submit" aria-label="Enviar pregunta">➤</button>
+            </form>
+        </div>
+    </section>
+
     <!-- Toast Notifications -->
     <div id="toast" class="toast hidden"></div>
 

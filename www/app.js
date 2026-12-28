@@ -7,6 +7,10 @@ let currentUser = null;
 let currentUserType = null; // 'admin' o 'reseller'
 let currentReseller = null; // Datos del revendedor si es tipo reseller
 let allCodes = [];
+let panelAssistantHistory = [];
+let panelAssistantSessionName = '';
+let panelAssistantAlertFingerprint = null;
+let panelAssistantSessionReady = false;
 
 const DEFAULT_APK_CATALOG = [
     { id: 'dowforge', name: 'Dowforge', url: 'https://dowforge.netlify.app/dowforge/6367074' },
@@ -67,6 +71,273 @@ function getDowforgeCode(url) {
         return trailingDigits.length >= 7 ? trailingDigits.slice(-7) : '';
     } catch {
         return '';
+    }
+}
+
+function beginPanelAssistantSession() {
+    const assistant = document.getElementById('panelAssistant');
+    const messages = document.getElementById('panelAssistantMessages');
+    if (!assistant || !messages) return;
+
+    panelAssistantSessionName = currentUserType === 'admin'
+        ? 'Admin'
+        : (currentReseller?.full_name || currentReseller?.username || 'usuario');
+    panelAssistantHistory = [];
+    panelAssistantAlertFingerprint = null;
+    panelAssistantSessionReady = true;
+    messages.replaceChildren();
+    assistant.classList.remove('hidden');
+    document.getElementById('panelAssistantSettingsToggle').classList.toggle('hidden', currentUserType !== 'admin');
+    document.getElementById('panelAssistantKeyPanel').classList.add('hidden');
+    document.getElementById('panelAssistantKeyStatus').textContent = 'La clave se guarda en Supabase Vault y no se devuelve a la aplicación.';
+    setPanelAssistantBadge(0);
+    appendPanelAssistantMessage('assistant', `Hola, ${panelAssistantSessionName}. Estoy aquí para ayudarte con el panel, las APK y el estado de tus códigos.`, { remember: false });
+    openPanelAssistant();
+    if (currentUserType === 'admin') refreshPanelAssistantKeyStatus();
+}
+
+function resetPanelAssistantSession() {
+    panelAssistantSessionReady = false;
+    panelAssistantSessionName = '';
+    panelAssistantAlertFingerprint = null;
+    panelAssistantHistory = [];
+    document.getElementById('panelAssistant')?.classList.add('hidden');
+    document.getElementById('panelAssistantWindow')?.classList.add('hidden');
+    document.getElementById('panelAssistantLauncher')?.setAttribute('aria-expanded', 'false');
+    document.getElementById('panelAssistantMessages')?.replaceChildren();
+}
+
+function openPanelAssistant() {
+    const windowElement = document.getElementById('panelAssistantWindow');
+    if (!windowElement) return;
+    windowElement.classList.remove('hidden');
+    document.getElementById('panelAssistantLauncher')?.setAttribute('aria-expanded', 'true');
+    setPanelAssistantBadge(0);
+    const messages = document.getElementById('panelAssistantMessages');
+    if (messages) messages.scrollTop = messages.scrollHeight;
+}
+
+function closePanelAssistant() {
+    document.getElementById('panelAssistantWindow')?.classList.add('hidden');
+    document.getElementById('panelAssistantLauncher')?.setAttribute('aria-expanded', 'false');
+}
+
+function togglePanelAssistant() {
+    const windowElement = document.getElementById('panelAssistantWindow');
+    if (!windowElement) return;
+    if (windowElement.classList.contains('hidden')) openPanelAssistant();
+    else closePanelAssistant();
+}
+
+function setPanelAssistantBadge(count) {
+    const badge = document.getElementById('panelAssistantBadge');
+    if (!badge) return;
+    badge.textContent = count > 99 ? '99+' : String(count);
+    badge.classList.toggle('hidden', count <= 0);
+}
+
+function appendPanelAssistantMessage(role, text, { remember = true, pending = false } = {}) {
+    const messages = document.getElementById('panelAssistantMessages');
+    if (!messages) return null;
+    const item = document.createElement('div');
+    item.className = `assistant-message ${role}${pending ? ' pending' : ''}`;
+    item.textContent = text;
+    messages.appendChild(item);
+    if (remember) panelAssistantHistory.push({ role, text });
+    messages.scrollTop = messages.scrollHeight;
+    return item;
+}
+
+function getAssistantExpiryData() {
+    const now = Date.now();
+    const sevenDays = now + 7 * 24 * 60 * 60 * 1000;
+    const expired = [];
+    const expiring = [];
+    for (const code of allCodes) {
+        const expiresAt = new Date(code.expires_at).getTime();
+        if (!Number.isFinite(expiresAt)) continue;
+        const metadata = splitCodeDescription(code.description);
+        const appNames = metadata.apkIds.map(getApkProduct).filter(Boolean).map(product => product.name);
+        const entry = { code: String(code.code || ''), expiresAt, appNames, active: Boolean(code.active) };
+        if (expiresAt < now) expired.push(entry);
+        else if (code.active && expiresAt <= sevenDays) expiring.push(entry);
+    }
+    return { expired, expiring };
+}
+
+function formatAssistantDate(timestamp) {
+    return new Date(timestamp).toLocaleString('es-PE', {
+        timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+    });
+}
+
+function formatAssistantCodeList(entries, statusText) {
+    if (!entries.length) return `No hay códigos ${statusText}.`;
+    const shown = entries.slice(0, 8).map(entry => {
+        const apps = entry.appNames.length ? ` · ${entry.appNames.join(', ')}` : '';
+        return `• ${entry.code || 'Sin código'} — ${formatAssistantDate(entry.expiresAt)}${apps}`;
+    });
+    if (entries.length > shown.length) shown.push(`• Y ${entries.length - shown.length} más.`);
+    return shown.join('\n');
+}
+
+function updatePanelAssistantExpiryNotice() {
+    if (!panelAssistantSessionReady) return;
+    const { expired, expiring } = getAssistantExpiryData();
+    const fingerprint = [...expired.map(item => `x:${item.code}:${item.expiresAt}`), ...expiring.map(item => `e:${item.code}:${item.expiresAt}`)].sort().join('|');
+    if (fingerprint === panelAssistantAlertFingerprint) return;
+    const isFirstCheck = panelAssistantAlertFingerprint === null;
+    panelAssistantAlertFingerprint = fingerprint;
+    setPanelAssistantBadge(expired.length + expiring.length);
+
+    let notice;
+    if (expired.length || expiring.length) {
+        const parts = [];
+        if (expired.length) parts.push(`${expired.length} vencido${expired.length === 1 ? '' : 's'}`);
+        if (expiring.length) parts.push(`${expiring.length} por vencer en 7 días`);
+        notice = `${isFirstCheck ? 'Aviso al entrar' : 'Actualización'}: tienes ${parts.join(' y ')}.\n${formatAssistantCodeList(expired, 'vencidos')}${expired.length && expiring.length ? '\n\n' : ''}${formatAssistantCodeList(expiring, 'por vencer')}`;
+    } else {
+        notice = isFirstCheck ? 'Revisé tus códigos: no hay códigos vencidos ni por vencer durante los próximos 7 días.' : 'Actualicé el estado: no hay códigos vencidos ni por vencer durante los próximos 7 días.';
+    }
+    appendPanelAssistantMessage('assistant', notice, { remember: false });
+    if (document.getElementById('panelAssistantWindow')?.classList.contains('hidden')) setPanelAssistantBadge(expired.length + expiring.length);
+}
+
+function getLocalPanelAssistantAnswer(question) {
+    const normalized = question.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+    const matchedCode = allCodes.find(item => item.code && normalized.includes(String(item.code).toLocaleLowerCase('es')));
+    if (matchedCode) {
+        const expiresAt = new Date(matchedCode.expires_at).getTime();
+        const metadata = splitCodeDescription(matchedCode.description);
+        const apps = metadata.apkIds.map(getApkProduct).filter(Boolean).map(product => product.name);
+        const status = expiresAt < Date.now() ? 'está vencido' : matchedCode.active ? 'está vigente' : 'está inactivo';
+        return `El código ${matchedCode.code} ${status}. Vence: ${formatAssistantDate(expiresAt)}.${apps.length ? ` APK: ${apps.join(', ')}.` : ''}`;
+    }
+    if (/(venc|expir|caduc)/.test(normalized)) {
+        const { expired, expiring } = getAssistantExpiryData();
+        if (/por vencer|proxim|pr[oó]xim|7 dias|semana/.test(normalized)) return formatAssistantCodeList(expiring, 'por vencer');
+        if (/vencid|caducad/.test(normalized)) return formatAssistantCodeList(expired, 'vencidos');
+        return `Códigos vencidos (${expired.length}):\n${formatAssistantCodeList(expired, 'vencidos')}\n\nCódigos por vencer en 7 días (${expiring.length}):\n${formatAssistantCodeList(expiring, 'por vencer')}`;
+    }
+    if (/cuant|total|estadistic|resumen/.test(normalized) && /codigo|acceso/.test(normalized)) {
+        const { expired, expiring } = getAssistantExpiryData();
+        const active = allCodes.filter(item => item.active && new Date(item.expires_at) >= new Date()).length;
+        return `En tu vista hay ${allCodes.length} códigos: ${active} vigentes, ${expiring.length} por vencer dentro de 7 días y ${expired.length} vencidos.`;
+    }
+    if (/(apk|aplicacion|descarga|dowforge)/.test(normalized)) {
+        const apps = APK_CATALOG.map(product => {
+            const code = getDowforgeCode(product.url);
+            return `• ${product.name}${code ? ` · Dowforge ${code}` : ''}`;
+        });
+        return apps.length ? `Aplicaciones disponibles en el catálogo:\n${apps.join('\n')}` : 'No hay aplicaciones cargadas en el catálogo.';
+    }
+    if (/credito/.test(normalized) && currentUserType === 'reseller' && currentReseller) {
+        return `Tu saldo actual es de ${Number(currentReseller.credits || 0)} créditos. Si necesitas más, consulta al administrador.`;
+    }
+    return null;
+}
+
+async function sendPanelAssistantMessage(event) {
+    event.preventDefault();
+    const input = document.getElementById('panelAssistantInput');
+    const question = input.value.trim();
+    input.value = '';
+    await sendPanelAssistantQuestion(question);
+}
+
+async function sendPanelAssistantQuestion(question) {
+    const cleanQuestion = String(question || '').trim();
+    if (!cleanQuestion || !panelAssistantSessionReady) return;
+    openPanelAssistant();
+    appendPanelAssistantMessage('user', cleanQuestion);
+    const localAnswer = getLocalPanelAssistantAnswer(cleanQuestion);
+    if (localAnswer) {
+        appendPanelAssistantMessage('assistant', localAnswer);
+        return;
+    }
+
+    const input = document.getElementById('panelAssistantInput');
+    const submit = document.querySelector('#panelAssistantForm button[type="submit"]');
+    input.disabled = true;
+    submit.disabled = true;
+    const pending = appendPanelAssistantMessage('assistant', 'Estoy revisando eso…', { remember: false, pending: true });
+    const { expired, expiring } = getAssistantExpiryData();
+    const active = allCodes.filter(item => item.active && new Date(item.expires_at) >= new Date()).length;
+    const apps = APK_CATALOG.map(product => ({ name: product.name, dowforgeCode: getDowforgeCode(product.url) || null }));
+    const safeHistory = panelAssistantHistory.slice(0, -1)
+        .filter(item => !/\b\d{5,}\b/.test(item.text))
+        .slice(-6)
+        .map(item => ({ role: item.role, text: item.text.slice(0, 1000) }));
+    try {
+        const { data, error } = await supabaseClient.functions.invoke('panel-assistant', {
+            body: {
+                action: 'chat',
+                message: cleanQuestion,
+                role: currentUserType,
+                userName: panelAssistantSessionName,
+                apps,
+                history: safeHistory,
+                codeStats: { total: allCodes.length, active, expiringSoon: expiring.length, expired: expired.length },
+            },
+        });
+        pending?.remove();
+        if (error) throw error;
+        appendPanelAssistantMessage('assistant', data?.answer || 'No recibí una respuesta. Intenta de nuevo.');
+    } catch (error) {
+        pending?.remove();
+        console.error('Panel assistant request failed:', error);
+        appendPanelAssistantMessage('assistant', 'No pude conectar con Gemini. El administrador debe configurar la clave y desplegar la función del asistente en Supabase.');
+    } finally {
+        input.disabled = false;
+        submit.disabled = false;
+        input.focus();
+    }
+}
+
+function togglePanelAssistantKeyPanel() {
+    if (currentUserType !== 'admin') return;
+    const panel = document.getElementById('panelAssistantKeyPanel');
+    panel.classList.toggle('hidden');
+    if (!panel.classList.contains('hidden')) refreshPanelAssistantKeyStatus();
+}
+
+async function refreshPanelAssistantKeyStatus() {
+    const status = document.getElementById('panelAssistantKeyStatus');
+    if (!status || currentUserType !== 'admin' || !supabaseClient) return;
+    status.textContent = 'Revisando configuración segura…';
+    try {
+        const { data, error } = await supabaseClient.functions.invoke('panel-assistant', { body: { action: 'key-status' } });
+        if (error) throw error;
+        status.textContent = data?.configured
+            ? 'Gemini está configurado. Puedes guardar una clave nueva para reemplazarla.'
+            : 'Todavía no hay una clave guardada. Pega una clave nueva de Gemini.';
+    } catch (error) {
+        console.warn('No se pudo revisar la clave de Gemini:', error);
+        status.textContent = 'Primero instala el SQL y despliega la función panel-assistant en Supabase.';
+    }
+}
+
+async function savePanelAssistantKey(event) {
+    event.preventDefault();
+    if (currentUserType !== 'admin') return;
+    const input = document.getElementById('panelAssistantApiKey');
+    const status = document.getElementById('panelAssistantKeyStatus');
+    const button = document.querySelector('#panelAssistantKeyForm button[type="submit"]');
+    const apiKey = input.value.trim();
+    if (!apiKey) return;
+    button.disabled = true;
+    status.textContent = 'Guardando en Supabase Vault…';
+    try {
+        const { error } = await supabaseClient.functions.invoke('panel-assistant', { body: { action: 'save-key', apiKey } });
+        if (error) throw error;
+        input.value = '';
+        status.textContent = 'Clave guardada. No se muestra ni se devuelve a la APK.';
+        appendPanelAssistantMessage('assistant', 'La clave de Gemini quedó guardada en Supabase Vault. Ya puedes preguntarme sobre el panel.');
+    } catch (error) {
+        console.error('No se pudo guardar la clave Gemini:', error);
+        status.textContent = 'No se pudo guardar. Revisa que el SQL y la Edge Function estén instalados.';
+    } finally {
+        button.disabled = false;
     }
 }
 
@@ -205,6 +476,14 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('codeForm').addEventListener('submit', handleSaveCode);
     document.getElementById('configForm').addEventListener('submit', handleSaveConfig);
     document.getElementById('apkProductForm').addEventListener('submit', saveApkProduct);
+    document.getElementById('panelAssistantLauncher').addEventListener('click', togglePanelAssistant);
+    document.getElementById('panelAssistantClose').addEventListener('click', closePanelAssistant);
+    document.getElementById('panelAssistantForm').addEventListener('submit', sendPanelAssistantMessage);
+    document.getElementById('panelAssistantKeyForm').addEventListener('submit', savePanelAssistantKey);
+    document.getElementById('panelAssistantSettingsToggle').addEventListener('click', togglePanelAssistantKeyPanel);
+    document.querySelectorAll('[data-assistant-question]').forEach(button => {
+        button.addEventListener('click', () => sendPanelAssistantQuestion(button.dataset.assistantQuestion || ''));
+    });
     
     // Verificar si ya hay sesión
     checkSession();
@@ -496,6 +775,7 @@ async function logout() {
         currentUser = null;
         currentUserType = null;
         currentReseller = null;
+        resetPanelAssistantSession();
         showLoginScreen();
         showToast('Sesión cerrada', 'info');
     } catch (error) {
@@ -549,6 +829,7 @@ async function showAdminPanel() {
     console.log('📱 showAdminPanel() INICIO');
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('adminPanel').classList.remove('hidden');
+    beginPanelAssistantSession();
     await loadApkCatalog();
     
     console.log('📱 showAdminPanel() - Usuario:', currentUserType);
@@ -748,6 +1029,7 @@ async function refreshCodes({ silent = false } = {}) {
         if (error) throw error;
         
         allCodes = data || [];
+        updatePanelAssistantExpiryNotice();
 
         // === Conteo real de dispositivos por código (tabla code_devices) ===
         try {
@@ -2640,9 +2922,10 @@ function sendCodeViaWhatsApp(code, phone, expires_at, apkProductIds = []) {
 
     if (selectedApks.length) {
         const downloads = selectedApks.map((product, index) => {
-            const isAndroidTv = product.name.toLocaleLowerCase('es').includes('android tv');
+            const normalizedName = product.name.toLocaleLowerCase('es');
+            const isAndroidTv = normalizedName.includes('android') && normalizedName.includes('tv');
             const dowforgeCode = isAndroidTv ? getDowforgeCode(product.url) : '';
-            const codeLine = dowforgeCode ? `\nCódigo Dowforge: ${dowforgeCode}` : '';
+            const codeLine = dowforgeCode ? `\nTu código de Dowforge: ${dowforgeCode}` : '';
             return `${index + 1}. *${product.name}*\n${product.url}${codeLine}`;
         }).join('\n\n');
         const message = `📺 *FREDTUBERVIP | Acceso*

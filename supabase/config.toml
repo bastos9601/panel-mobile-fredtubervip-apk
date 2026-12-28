@@ -1,0 +1,2 @@
+[functions.panel-assistant]
+verify_jwt = false
