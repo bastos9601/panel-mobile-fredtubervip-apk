@@ -60,6 +60,16 @@ function getApkProduct(apkId) {
     return APK_CATALOG.find(product => product.id === apkId) || null;
 }
 
+function getDowforgeCode(url) {
+    try {
+        const parsed = new URL(url);
+        const trailingDigits = parsed.pathname.match(/(\d+)\/?$/)?.[1] || '';
+        return trailingDigits.length >= 7 ? trailingDigits.slice(-7) : '';
+    } catch {
+        return '';
+    }
+}
+
 function populateApkSelectors() {
     const codeOptions = document.getElementById('apkProductOptions');
     const filterSelect = document.getElementById('filterApk');
@@ -621,13 +631,14 @@ function renderApkCatalog() {
     tbody.innerHTML = APK_CATALOG.map(product => `
         <tr>
             <td><div class="apk-logo-row">${apkLogoMarkup(product)}<div><strong>${escapeHtml(product.name)}</strong><small class="apk-catalog-id">${escapeHtml(product.id)}</small></div></div></td>
-            <td><a href="${escapeHtml(product.url)}" target="_blank" rel="noopener noreferrer" class="apk-catalog-url">${escapeHtml(product.url)}</a></td>
+            <td><a href="${escapeHtml(product.url)}" target="_blank" rel="noopener noreferrer" class="apk-catalog-url">${escapeHtml(product.url)}</a>${getDowforgeCode(product.url) ? `<small class="apk-dowforge-code">Código Dowforge: ${escapeHtml(getDowforgeCode(product.url))}</small>` : ''}</td>
             <td><div class="apk-catalog-actions"><button class="btn btn-info btn-sm" onclick="editApkProduct('${escapeHtml(product.id)}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="deleteApkProduct('${escapeHtml(product.id)}')">🗑️ Eliminar</button></div></td>
         </tr>`).join('');
     if (cards) cards.innerHTML = APK_CATALOG.map(product => `
         <article class="apk-product-card">
             <div class="apk-product-card-heading"><div class="apk-logo-row">${apkLogoMarkup(product)}<strong>${escapeHtml(product.name)}</strong></div><span>APK</span></div>
             <a class="apk-product-card-url" href="${escapeHtml(product.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(product.url)}</a>
+            ${getDowforgeCode(product.url) ? `<small class="apk-dowforge-code">Código Dowforge: ${escapeHtml(getDowforgeCode(product.url))}</small>` : ''}
             <div class="apk-catalog-actions"><button class="btn btn-info btn-sm" onclick="editApkProduct('${escapeHtml(product.id)}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="deleteApkProduct('${escapeHtml(product.id)}')">🗑️ Eliminar</button></div>
         </article>`).join('');
 }

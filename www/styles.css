@@ -2059,6 +2059,7 @@ td { color: #2d3c50; }
 .apk-catalog-count { display: grid; min-width: 32px; height: 32px; place-items: center; border-radius: 10px; background: #e9f8f1; color: #126443; font-size: 13px; font-weight: 800; }
 .apk-catalog-list-card .table-container { overflow-x: auto; }
 .apk-catalog-url { display: inline-block; max-width: 380px; color: #126443; overflow-wrap: anywhere; font-size: 12px; }
+.apk-dowforge-code { display: block; margin-top: 5px; color: #126443; font-size: 12px; font-weight: 700; }
 .apk-catalog-id { display: block; margin-top: 3px; color: #68768a; font-size: 11px; }
 .apk-catalog-form-actions .btn { min-height: 42px; }
 .public-catalog-share { margin-bottom: 16px; }

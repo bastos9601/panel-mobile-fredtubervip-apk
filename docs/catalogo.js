@@ -36,10 +36,20 @@ function createLogo(app) {
   return logo;
 }
 
+function getDowforgeCode(url) {
+  try {
+    const parsed = new URL(url);
+    const trailingDigits = parsed.pathname.match(/(\d+)\/?$/)?.[1] || '';
+    return trailingDigits.length >= 7 ? trailingDigits.slice(-7) : '';
+  } catch {
+    return '';
+  }
+}
+
 function renderCatalog() {
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
   const query = normalize(search.value.trim());
-  const matches = applications.filter(app => normalize(app.name).includes(query));
+  const matches = applications.filter(app => normalize(`${app.name} ${getDowforgeCode(app.url)}`).includes(query));
   catalog.replaceChildren(...matches.map(app => {
     const card = document.createElement('article');
     card.className = 'app-card';
@@ -57,6 +67,13 @@ function renderCatalog() {
     label.className = 'app-label';
     label.textContent = 'Aplicación';
     details.append(title, label);
+    const dowforgeCode = getDowforgeCode(app.url);
+    if (dowforgeCode) {
+      const code = document.createElement('p');
+      code.className = 'app-code';
+      code.textContent = `Código Dowforge: ${dowforgeCode}`;
+      details.append(code);
+    }
     const link = document.createElement('a');
     link.className = 'download-link';
     link.href = app.url;

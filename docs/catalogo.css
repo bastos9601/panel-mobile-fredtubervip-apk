@@ -50,6 +50,7 @@ h1 em { color: #a5f4ca; font-style: normal; }
 .app-body { display: flex; flex: 1; flex-direction: column; gap: 15px; padding: 17px; }
 .app-title { margin: 0; font-size: 18px; line-height: 1.25; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .app-label { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.app-code { margin: 7px 0 0; color: #a5f4ca; font-size: 12px; font-weight: 700; letter-spacing: .03em; }
 .download-link, #retry { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border: 1px solid #397561; border-radius: 10px; background: #183e35; color: #baf8d8; font-size: 14px; font-weight: 750; text-decoration: none; cursor: pointer; }
 .download-link { margin-top: auto; }
 .download-link:hover, #retry:hover { background: #24634e; color: #fff; }
