@@ -2639,7 +2639,12 @@ function sendCodeViaWhatsApp(code, phone, expires_at, apkProductIds = []) {
     const selectedApks = (Array.isArray(apkProductIds) ? apkProductIds : [apkProductIds]).map(getApkProduct).filter(Boolean);
 
     if (selectedApks.length) {
-        const downloads = selectedApks.map((product, index) => `${index + 1}. *${product.name}*\n${product.url}`).join('\n\n');
+        const downloads = selectedApks.map((product, index) => {
+            const isAndroidTv = product.name.toLocaleLowerCase('es').includes('android tv');
+            const dowforgeCode = isAndroidTv ? getDowforgeCode(product.url) : '';
+            const codeLine = dowforgeCode ? `\nCódigo Dowforge: ${dowforgeCode}` : '';
+            return `${index + 1}. *${product.name}*\n${product.url}${codeLine}`;
+        }).join('\n\n');
         const message = `📺 *FREDTUBERVIP | Acceso*
 
 Hola, aquí tienes los datos de tu acceso:
