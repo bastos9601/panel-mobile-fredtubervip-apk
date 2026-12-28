@@ -301,6 +301,19 @@ function togglePanelAssistantKeyPanel() {
     if (!panel.classList.contains('hidden')) refreshPanelAssistantKeyStatus();
 }
 
+async function getPanelAssistantErrorMessage(error) {
+    const fallback = String(error?.message || 'Error de conexión.');
+    const response = error?.context;
+    if (!response || typeof response.clone !== 'function') return fallback.slice(0, 220);
+    try {
+        const body = await response.clone().json();
+        const detail = body?.detail ? ` ${String(body.detail).slice(0, 160)}` : '';
+        return `${String(body?.error || fallback).slice(0, 180)}${detail}`;
+    } catch {
+        return fallback.slice(0, 220);
+    }
+}
+
 async function refreshPanelAssistantKeyStatus() {
     const status = document.getElementById('panelAssistantKeyStatus');
     if (!status || currentUserType !== 'admin' || !supabaseClient) return;
@@ -313,7 +326,7 @@ async function refreshPanelAssistantKeyStatus() {
             : 'Todavía no hay una clave guardada. Pega una clave nueva de Gemini.';
     } catch (error) {
         console.warn('No se pudo revisar la clave de Gemini:', error);
-        status.textContent = 'Primero instala el SQL y despliega la función panel-assistant en Supabase.';
+        status.textContent = `No se pudo revisar la configuración: ${await getPanelAssistantErrorMessage(error)}`;
     }
 }
 
@@ -335,7 +348,7 @@ async function savePanelAssistantKey(event) {
         appendPanelAssistantMessage('assistant', 'La clave de Gemini quedó guardada en Supabase Vault. Ya puedes preguntarme sobre el panel.');
     } catch (error) {
         console.error('No se pudo guardar la clave Gemini:', error);
-        status.textContent = 'No se pudo guardar. Revisa que el SQL y la Edge Function estén instalados.';
+        status.textContent = `No se pudo guardar: ${await getPanelAssistantErrorMessage(error)}`;
     } finally {
         button.disabled = false;
     }

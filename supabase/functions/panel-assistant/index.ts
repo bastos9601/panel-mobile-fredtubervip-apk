@@ -6,9 +6,18 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
+function getDefaultKeyMapValue(variableName: string) {
+  try {
+    const value = JSON.parse(Deno.env.get(variableName) || '{}');
+    return String(value.default || Object.values(value)[0] || '');
+  } catch {
+    return '';
+  }
+}
+
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
-const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || getDefaultKeyMapValue('SUPABASE_PUBLISHABLE_KEYS');
+const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || getDefaultKeyMapValue('SUPABASE_SECRET_KEYS');
 const serviceClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
 function jsonResponse(status: number, body: Record<string, unknown>) {
@@ -51,7 +60,10 @@ Deno.serve(async request => {
       const apiKey = String(body.apiKey || '').trim();
       if (apiKey.length < 20 || apiKey.length > 512) return jsonResponse(400, { error: 'La clave parece incompleta.' });
       const { error } = await serviceClient.rpc('set_panel_assistant_gemini_key', { p_api_key: apiKey });
-      if (error) throw error;
+      if (error) {
+        console.error('Vault key save failed:', error.code || 'Database error', error.message);
+        return jsonResponse(500, { error: 'Supabase rechazó el guardado.', detail: `${error.code || 'DB'}: ${error.message}`.slice(0, 180) });
+      }
       return jsonResponse(200, { saved: true });
     }
 

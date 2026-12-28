@@ -21,9 +21,6 @@ as $$
 declare
     secret_id uuid;
 begin
-    if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
-        raise exception 'Not authorized';
-    end if;
     if p_api_key is null or length(btrim(p_api_key)) < 20 or length(p_api_key) > 512 then
         raise exception 'Invalid Gemini API key';
     end if;
@@ -50,9 +47,6 @@ as $$
 declare
     stored_key text;
 begin
-    if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
-        raise exception 'Not authorized';
-    end if;
     select decrypted_secret into stored_key
     from vault.decrypted_secrets
     where name = 'panel_assistant_gemini_api_key'
@@ -71,9 +65,6 @@ declare
     recent_count integer;
     daily_count integer;
 begin
-    if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
-        raise exception 'Not authorized';
-    end if;
     if p_ip_hash is null or length(p_ip_hash) < 32 then
         return false;
     end if;
